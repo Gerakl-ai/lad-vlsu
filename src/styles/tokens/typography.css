@@ -1,22 +1,22 @@
 /* Apple HIG Dynamic Type–inspired scale (SF Pro Text / Display metrics) */
 
 :root[data-surface-ui="glass-ios"] {
-  --lg-font-large-title: clamp(32px, 5vw, 34px);
-  --lg-font-title-1: clamp(26px, 4.2vw, 28px);
-  --lg-font-title-2: clamp(20px, 3.4vw, 22px);
-  --lg-font-title-3: 20px;
-  --lg-font-headline: 17px;
+  --lg-font-large-title: clamp(33px, 5.2vw, 36px);
+  --lg-font-title-1: clamp(27px, 4.4vw, 30px);
+  --lg-font-title-2: clamp(21px, 3.6vw, 24px);
+  --lg-font-title-3: 21px;
+  --lg-font-headline: 18px;
   --lg-font-body: 17px;
   --lg-font-callout: 16px;
-  --lg-font-subhead: 15px;
-  --lg-font-footnote: 13px;
-  --lg-font-caption-1: 12px;
-  --lg-font-caption-2: 11px;
+  --lg-font-subhead: 16px;
+  --lg-font-footnote: 14px;
+  --lg-font-caption-1: 13px;
+  --lg-font-caption-2: 12px;
 
-  --lg-leading-tight: 1.12;
-  --lg-leading-title: 1.18;
-  --lg-leading-body: 1.35;
-  --lg-leading-caption: 1.25;
+  --lg-leading-tight: 1.14;
+  --lg-leading-title: 1.2;
+  --lg-leading-body: 1.38;
+  --lg-leading-caption: 1.28;
 
   --lg-tracking-tight: -0.026em;
   --lg-tracking-title: -0.018em;
@@ -37,9 +37,36 @@
 
 @media (max-width: 768px) {
   :root[data-surface-ui="glass-ios"] {
-    --lg-font-body: 17px;
-    --lg-font-footnote: 13.5px;
-    --lg-font-caption-1: 12.5px;
-    --lg-leading-body: 1.38;
+    --lg-font-large-title: clamp(34px, 5.6vw, 38px);
+    --lg-font-title-1: clamp(28px, 4.8vw, 31px);
+    --lg-font-title-2: clamp(22px, 3.9vw, 25px);
+    --lg-font-title-3: 22px;
+    --lg-font-headline: 18px;
+    --lg-font-body: 18px;
+    --lg-font-callout: 17px;
+    --lg-font-subhead: 16px;
+    --lg-font-footnote: 14px;
+    --lg-font-caption-1: 13px;
+    --lg-font-caption-2: 12px;
+    --lg-leading-body: 1.42;
+    --lg-leading-title: 1.22;
+    --lg-leading-caption: 1.3;
+  }
+}
+
+/* Телефон: чуть крупнее подписи и таб-бар, без влияния на classic */
+@media (max-width: 560px) {
+  :root[data-surface-ui="glass-ios"] {
+    --lg-font-large-title: clamp(35px, 6vw, 39px);
+    --lg-font-title-1: clamp(29px, 5.1vw, 32px);
+    --lg-font-title-2: clamp(23px, 4.2vw, 26px);
+    --lg-font-title-3: 23px;
+    --lg-font-body: 18px;
+    --lg-font-callout: 17px;
+    --lg-font-subhead: 17px;
+    --lg-font-footnote: 14.5px;
+    --lg-font-caption-1: 13.5px;
+    --lg-font-caption-2: 12.5px;
+    --lg-leading-body: 1.44;
   }
 }

@@ -1,5 +1,5 @@
 :root[data-surface-ui="glass-ios"] {
-  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 82%, transparent);
+  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 46%, transparent);
   --lg-material-stroke: rgba(var(--accent-soft-rgb), 0.12);
   --lg-separator: rgba(var(--accent-soft-rgb), 0.1);
   --lg-material-elev-1:
@@ -15,7 +15,7 @@
 }
 
 :root[data-surface-ui="glass-ios"][data-theme-mode="light"] {
-  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 86%, rgba(255, 255, 255, 0.42));
+  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 52%, rgba(255, 255, 255, 0.35));
   --lg-material-stroke: rgba(0, 0, 0, 0.07);
   --lg-separator: rgba(0, 0, 0, 0.09);
   --lg-material-elev-1:
@@ -33,12 +33,10 @@
 
 /* Material surface helper */
 :root[data-surface-ui="glass-ios"] .lg-material {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   border-radius: var(--lg-radius-group);
   border: 0.5px solid var(--lg-material-stroke);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 22%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 26%),
     var(--lg-material-fill);
   box-shadow: var(--lg-material-elev-1);
 }

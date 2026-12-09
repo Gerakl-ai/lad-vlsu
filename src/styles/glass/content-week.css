@@ -8,8 +8,6 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
     var(--glass-content-fill) !important;
   box-shadow: var(--lg-material-elev-1) !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 :root[data-surface-ui="glass-ios"][data-theme-mode="light"] .week-overview {
@@ -21,8 +19,6 @@
 :root[data-surface-ui="glass-ios"] .week-map,
 :root[data-surface-ui="glass-ios"] .week-toolbar,
 :root[data-surface-ui="glass-ios"] .day-block {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   border-radius: var(--glass-radius-card);
   border-color: var(--glass-content-border);
   background:

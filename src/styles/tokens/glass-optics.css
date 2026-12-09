@@ -2,6 +2,8 @@
 
 :root[data-surface-ui="glass-ios"] {
   --lg-blur-frost: 10px;
+  --lg-blur-content: 20px;
+  --lg-content-frost-saturate: 1.42;
   --lg-blur-chrome: 28px;
   --lg-saturate: 1.48;
   --lg-tint: 0.38;

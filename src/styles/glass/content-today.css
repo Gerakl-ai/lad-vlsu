@@ -1,14 +1,5 @@
 /* Today: hero, timeline, next — material, не glass */
 
-:root[data-surface-ui="glass-ios"] .timeline-card,
-:root[data-surface-ui="glass-ios"] .next-card,
-:root[data-surface-ui="glass-ios"] .focus-note-card,
-:root[data-surface-ui="glass-ios"] .empty-state,
-:root[data-surface-ui="glass-ios"] .hero-card {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 :root[data-surface-ui="glass-ios"] .lesson-row-button {
   border-radius: var(--lg-radius-group-inset);
 }

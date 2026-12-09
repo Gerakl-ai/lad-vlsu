@@ -55,6 +55,12 @@ function matchesSearch(values: Array<string | undefined>, query: string) {
   return values.some((value) => normalizedSearch(value ?? "").includes(normalized));
 }
 
+/** Автофокус поля поиска только на устройствах с точным указателем (без вызова клавиатуры на touch). */
+export function shouldAutofocusGroupSearch() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
 export function snapshotLabel(coverage: StaticCoverage | null, nrec: string, ocrGroups: Record<string, { validFrom: string; validThrough: string }>, quality: StaticQuality | null, savedOffline = false) {
   const entry = coverage?.groups[nrec];
   const report = quality?.groups[nrec];
@@ -76,6 +82,7 @@ export function snapshotLabel(coverage: StaticCoverage | null, nrec: string, ocr
 export function GroupPickerSheet({ open, selectedGroup, onClose, onSelect, purpose, excludedGroupNrec }: GroupPickerSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const [institutes, setInstitutes] = useState<InstituteOption[]>([]);
@@ -94,7 +101,15 @@ export function GroupPickerSheet({ open, selectedGroup, onClose, onSelect, purpo
   useEffect(() => {
     if (!open) return;
     const previousFocus = document.activeElement;
-    searchRef.current?.focus();
+    const sheet = sheetRef.current;
+    if (shouldAutofocusGroupSearch()) {
+      searchRef.current?.focus();
+    } else if (selectedGroup) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    } else if (sheet) {
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && selectedGroup) {
         event.preventDefault();
@@ -119,6 +134,7 @@ export function GroupPickerSheet({ open, selectedGroup, onClose, onSelect, purpo
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
+      if (sheet?.tabIndex === -1) sheet.removeAttribute("tabindex");
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
   }, [open, selectedGroup]);
@@ -265,7 +281,7 @@ export function GroupPickerSheet({ open, selectedGroup, onClose, onSelect, purpo
             <h2 id="group-picker-title">{activeInstitute ? "Выберите группу" : purpose === "comparison" ? "Вторая группа" : selectedGroup ? "Сменить институт" : "Найдите свою группу"}</h2>
           </div>
           {canClose ? (
-            <button type="button" className="group-picker-icon" onClick={onClose} aria-label="Закрыть выбор группы">
+            <button ref={closeButtonRef} type="button" className="group-picker-icon" onClick={onClose} aria-label="Закрыть выбор группы">
               <X size={20} />
             </button>
           ) : <span className="group-picker-icon-placeholder" />}
@@ -278,6 +294,7 @@ export function GroupPickerSheet({ open, selectedGroup, onClose, onSelect, purpo
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={activeInstitute ? "Название группы или курс" : "Группа или институт, например ПИ-124"}
+            inputMode="search"
             autoComplete="off"
             autoCapitalize="characters"
           />

@@ -142,10 +142,15 @@
         }
       }
 
-      /* У установленного приложения нет панелей Safari. Большой viewport
-         удерживает оболочку на весь экран, пока WebKit уточняет текущую высоту. */
+      /* iOS PWA: 100vh уезжает под home indicator — только dvh/svh или JS-замер. */
       :root[data-ios-standalone] {
-        --app-viewport-height: 100vh;
+        --app-viewport-height: 100dvh;
+      }
+
+      @supports (height: 100svh) {
+        :root[data-ios-standalone] {
+          --app-viewport-height: 100svh;
+        }
       }
 
       :root[data-theme="porcelain"] {

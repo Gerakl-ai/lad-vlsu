@@ -1,0 +1,76 @@
+/* Крупные плитки: полупрозрачность + размытие (мутное стекло), читаемость через лёгкий veil */
+
+:root[data-surface-ui="glass-ios"] {
+  --lg-content-frost-filter: blur(var(--lg-blur-content)) saturate(var(--lg-content-frost-saturate));
+}
+
+:root[data-surface-ui="glass-ios"] .next-card,
+:root[data-surface-ui="glass-ios"] .focus-note-card,
+:root[data-surface-ui="glass-ios"] .segment-card,
+:root[data-surface-ui="glass-ios"] .timeline-card,
+:root[data-surface-ui="glass-ios"] .week-overview,
+:root[data-surface-ui="glass-ios"] .week-toolbar,
+:root[data-surface-ui="glass-ios"] .week-map,
+:root[data-surface-ui="glass-ios"] .settings-hero,
+:root[data-surface-ui="glass-ios"] .settings-panel,
+:root[data-surface-ui="glass-ios"] .day-block,
+:root[data-surface-ui="glass-ios"] .empty-state,
+:root[data-surface-ui="glass-ios"] .hero-card,
+:root[data-surface-ui="glass-ios"] .banner,
+:root[data-surface-ui="glass-ios"] .freshness-banner,
+:root[data-surface-ui="glass-ios"] .notes-list,
+:root[data-surface-ui="glass-ios"] .notes-pulse,
+:root[data-surface-ui="glass-ios"] .quick-capture,
+:root[data-surface-ui="glass-ios"] .capability-card,
+:root[data-surface-ui="glass-ios"] .lg-material {
+  -webkit-backdrop-filter: var(--lg-content-frost-filter);
+  backdrop-filter: var(--lg-content-frost-filter);
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] {
+  --lg-blur-content: 22px;
+  --lg-content-frost-saturate: 1.5;
+}
+
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .next-card,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .focus-note-card,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .segment-card,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .timeline-card,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .week-overview,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .week-toolbar,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .week-map,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .settings-hero,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .settings-panel,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .day-block,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .empty-state,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .hero-card,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .banner,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .freshness-banner,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .notes-list,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .lg-material {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-surface-ui="glass-ios"] .next-card,
+  :root[data-surface-ui="glass-ios"] .focus-note-card,
+  :root[data-surface-ui="glass-ios"] .segment-card,
+  :root[data-surface-ui="glass-ios"] .timeline-card,
+  :root[data-surface-ui="glass-ios"] .week-overview,
+  :root[data-surface-ui="glass-ios"] .week-toolbar,
+  :root[data-surface-ui="glass-ios"] .week-map,
+  :root[data-surface-ui="glass-ios"] .settings-hero,
+  :root[data-surface-ui="glass-ios"] .settings-panel,
+  :root[data-surface-ui="glass-ios"] .day-block,
+  :root[data-surface-ui="glass-ios"] .empty-state,
+  :root[data-surface-ui="glass-ios"] .hero-card,
+  :root[data-surface-ui="glass-ios"] .banner,
+  :root[data-surface-ui="glass-ios"] .freshness-banner,
+  :root[data-surface-ui="glass-ios"] .notes-list,
+  :root[data-surface-ui="glass-ios"] .lg-material {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: color-mix(in srgb, var(--lg-solid-bg) 94%, transparent) !important;
+  }
+}

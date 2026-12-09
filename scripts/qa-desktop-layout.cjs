@@ -347,8 +347,10 @@ async function assertSharedTabDuration(page, motion, label) {
           assert.ok(detailBottomGap >= -120 && detailBottomGap <= 120, JSON.stringify(todaySummaryGeometry));
           if (viewport.width === 1280) await page.screenshot({ path: 'artifacts/qa/desktop-layout/today-workspace-1280x800.png' });
           if (viewport.width === 1024) {
+            const notesChunkLoading = page.locator('.notes-chunk-loading').waitFor({ state: 'visible', timeout: 8000 });
             await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
             await waitForActiveTab(page, 'notes', 20000);
+            await notesChunkLoading;
             assert.equal(await page.locator('.notes-chunk-loading').isVisible(), true, 'Show a real loading state while Notes is fetched');
             const lazyNotesMotion = await page.evaluate(() => window.__readTabMotion('.notes-loading'));
             assertVisibleTabMotion(lazyNotesMotion, 'Notes tab while its module loads', 'forward');

@@ -11,12 +11,10 @@
 :root[data-surface-ui="glass-ios"] .day-block,
 :root[data-surface-ui="glass-ios"] .empty-state,
 :root[data-surface-ui="glass-ios"] .hero-card {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
   border: 0.5px solid var(--glass-content-border) !important;
   border-radius: var(--lg-radius-group) !important;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 28%),
     var(--glass-content-fill) !important;
   box-shadow: var(--lg-material-elev-1) !important;
 }
@@ -33,7 +31,7 @@
 :root[data-surface-ui="glass-ios"][data-theme-mode="light"] .empty-state,
 :root[data-surface-ui="glass-ios"][data-theme-mode="light"] .hero-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 28%, transparent 46%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1) 30%, transparent 48%),
     var(--glass-content-fill) !important;
 }
 
@@ -46,7 +44,7 @@
 :root[data-surface-ui="glass-ios"] .hero-card.completed-day {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 28%),
-    color-mix(in srgb, var(--glass-content-fill) 92%, transparent) !important;
+    color-mix(in srgb, var(--glass-content-fill) 78%, transparent) !important;
   border-color: var(--glass-content-border) !important;
 }
 
@@ -76,8 +74,6 @@
 :root[data-surface-ui="glass-ios"] .banner,
 :root[data-surface-ui="glass-ios"] .freshness-banner {
   border-radius: var(--lg-radius-group);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   background: color-mix(in srgb, var(--glass-content-fill) 88%, transparent);
   border-color: var(--glass-content-border);
   font-weight: var(--lg-weight-semibold, 600);

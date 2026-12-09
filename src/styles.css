@@ -545,12 +545,19 @@ select,
   margin: 0;
 }
 
-.brand h1 {
+.brand h1,
+.brand-button h1 {
+  color: var(--text);
   font-size: 28px;
   line-height: 1.05;
   font-weight: 900;
   letter-spacing: 0;
   text-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+}
+
+:root[data-theme-mode="light"] .brand h1,
+:root[data-theme-mode="light"] .brand-button h1 {
+  text-shadow: none;
 }
 
 .brand p {
@@ -573,7 +580,7 @@ select,
   justify-content: center;
   gap: 8px;
   padding: 0 12px;
-  color: #e9f1ff;
+  color: var(--text);
   border: 1px solid rgba(119, 159, 255, 0.42);
   border-radius: 8px;
   background:
@@ -4762,15 +4769,24 @@ button.day-title > svg {
   }
 
   .group-picker-backdrop {
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
     padding: 0;
   }
 
   .group-picker-sheet {
     width: 100%;
-    height: var(--app-viewport-height);
-    max-height: none;
+    flex: 1 1 auto;
+    height: auto;
+    max-height: var(--visual-viewport-height, var(--app-viewport-height));
+    min-height: 0;
     border: 0;
     border-radius: 0;
+  }
+
+  :root[data-keyboard="open"] .group-picker-sheet {
+    max-height: var(--visual-viewport-height, var(--app-viewport-height));
   }
 
   .group-picker-header {

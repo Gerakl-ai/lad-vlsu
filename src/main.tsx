@@ -39,10 +39,12 @@ function commitAppViewportHeight() {
 
   keyboardOpen = nextKeyboardOpen;
   if (!keyboardOpen && visualHeight > 0) stableViewportHeights[orientation] = visualHeight;
-  // В iOS PWA высота оболочки задана в index.html. Замеры нужны редактору
-  // и другим окнам, которые должны помещаться над клавиатурой.
-  if (keyboardOpen && stableHeight > 0 && !root.hasAttribute("data-ios-standalone")) {
+  const iosStandalone = root.hasAttribute("data-ios-standalone");
+  if (keyboardOpen && stableHeight > 0 && !iosStandalone) {
     root.style.setProperty("--app-viewport-height", `${stableHeight}px`);
+  } else if (iosStandalone && visualHeight > 0) {
+    // WebKit PWA: подгоняем оболочку под видимую высоту, иначе низ (таб-бар) уезжает за экран.
+    root.style.setProperty("--app-viewport-height", `${visualHeight}px`);
   } else {
     root.style.removeProperty("--app-viewport-height");
   }

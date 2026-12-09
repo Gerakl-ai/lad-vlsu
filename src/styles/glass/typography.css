@@ -8,7 +8,8 @@
 }
 
 /* Large Title / navigation title */
-:root[data-surface-ui="glass-ios"] .brand h1 {
+:root[data-surface-ui="glass-ios"] .brand h1,
+:root[data-surface-ui="glass-ios"] .brand-button h1 {
   font-size: var(--lg-font-title-2);
   line-height: var(--lg-leading-title);
   font-weight: var(--lg-weight-bold);
@@ -16,7 +17,8 @@
   text-shadow: none;
 }
 
-:root[data-surface-ui="glass-ios"] .brand p {
+:root[data-surface-ui="glass-ios"] .brand p,
+:root[data-surface-ui="glass-ios"] .brand-button p {
   font-size: var(--lg-font-subhead);
   line-height: var(--lg-leading-body);
   font-weight: var(--lg-weight-medium);
@@ -191,14 +193,33 @@
 
 /* Chips & actions */
 :root[data-surface-ui="glass-ios"] .week-chip {
-  font-size: var(--lg-font-caption-1);
+  font-size: var(--lg-font-footnote);
   font-weight: var(--lg-weight-semibold);
 }
 
 :root[data-surface-ui="glass-ios"] .week-chip span {
-  font-size: var(--lg-font-caption-2);
+  font-size: var(--lg-font-caption-1);
   font-weight: var(--lg-weight-bold);
   letter-spacing: var(--lg-tracking-caps);
+}
+
+@media (max-width: 560px) {
+  :root[data-surface-ui="glass-ios"] .brand h1,
+  :root[data-surface-ui="glass-ios"] .brand-button h1 {
+    font-size: var(--lg-font-title-1);
+    line-height: var(--lg-leading-tight);
+  }
+
+  :root[data-surface-ui="glass-ios"] .brand p,
+  :root[data-surface-ui="glass-ios"] .brand-button p {
+    font-size: var(--lg-font-callout);
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button,
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button {
+    font-size: var(--lg-font-caption-1);
+    line-height: var(--lg-leading-caption);
+  }
 }
 
 :root[data-surface-ui="glass-ios"] .today-add-event span,

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { StaticCoverage, StaticQuality } from "../../lib/staticData";
-import { snapshotLabel } from "./GroupPickerSheet";
+import { shouldAutofocusGroupSearch, snapshotLabel } from "./GroupPickerSheet";
 
 const nrec = "a".repeat(32);
 const coverage: StaticCoverage = {
@@ -16,6 +16,41 @@ const coverage: StaticCoverage = {
     }
   }
 };
+
+describe("автофокус поиска в picker", () => {
+  it("включает автофокус только при точном указателе", () => {
+    expect(shouldAutofocusGroupSearch()).toBe(false);
+
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn((query: string) => ({
+        matches: query === "(hover: hover) and (pointer: fine)",
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false
+      }))
+    });
+    expect(shouldAutofocusGroupSearch()).toBe(true);
+
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({
+        matches: false,
+        media: "",
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false
+      }))
+    });
+    expect(shouldAutofocusGroupSearch()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
 
 describe("подписи доступности группы", () => {
   it("отличает предварительный снимок от подтверждённого", () => {

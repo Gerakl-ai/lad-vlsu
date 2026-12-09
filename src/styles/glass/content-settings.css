@@ -3,8 +3,6 @@
 :root[data-surface-ui="glass-ios"] .settings-panel,
 :root[data-surface-ui="glass-ios"] .settings-hero,
 :root[data-surface-ui="glass-ios"] .segment-card {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   border-radius: var(--glass-radius-card);
   border-color: var(--glass-content-border);
   background:
