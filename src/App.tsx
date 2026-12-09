@@ -609,46 +609,12 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    const mountNotes = () => {
-      void loadNotesView().then((Component) => {
-        if (!cancelled) setNotesView(() => Component);
-      });
-    };
-    const warmupNotes = () => {
-      void loadNotesView();
-    };
-    if (activeTab === "notes") {
-      mountNotes();
-      return () => {
-        cancelled = true;
-      };
-    }
-    const mobileWindow = window.matchMedia("(max-width: 767px), (hover: none) and (max-width: 1100px)").matches;
-    if (mobileWindow) {
-      const timer = window.setTimeout(warmupNotes, 80);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(timer);
-      };
-    }
-    const idleWindow = window as typeof window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    if (idleWindow.requestIdleCallback) {
-      const handle = idleWindow.requestIdleCallback(warmupNotes, { timeout: 500 });
-      return () => {
-        cancelled = true;
-        idleWindow.cancelIdleCallback?.(handle);
-      };
-    }
-    const timer = window.setTimeout(warmupNotes, 350);
+    void loadNotesView().then((Component) => {
+      if (!cancelled) setNotesView(() => Component);
+    });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-    // The initial tab is intentional; later navigation loads on demand.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -774,14 +740,9 @@ export function App() {
       setNotesViewLoadFailed(false);
       commitTab();
       void loadNotesView().then((Component) => {
-        const applyLoadedNotesView = () => {
-          if (pendingTabRef.current !== nextTab) return;
-          setNotesView(() => Component);
-          setNotesViewLoadFailed(false);
-        };
-        requestAnimationFrame(() => {
-          requestAnimationFrame(applyLoadedNotesView);
-        });
+        if (pendingTabRef.current !== nextTab) return;
+        setNotesView(() => Component);
+        setNotesViewLoadFailed(false);
       }).catch(() => {
         if (pendingTabRef.current !== nextTab) return;
         setNotesViewLoadFailed(true);
@@ -1106,6 +1067,7 @@ export function App() {
               weekMode={weekMode}
               weekOverride={weekOverride}
               setWeekOverride={setWeekOverride}
+              selectedDate={selectedDate}
               notes={openNotes}
               groupNrec={selectedGroup?.nrec}
               onToggleNote={smartNotes.toggleNote}
@@ -2131,6 +2093,7 @@ function WeekView({
   weekMode,
   weekOverride,
   setWeekOverride,
+  selectedDate,
   validFrom,
   validThrough,
   notes,
@@ -2147,6 +2110,7 @@ function WeekView({
   weekMode: WeekMode;
   weekOverride: WeekMode | "current";
   setWeekOverride: (mode: WeekMode | "current") => void;
+  selectedDate: Date;
   validFrom?: string;
   validThrough?: string;
   notes: SmartNote[];
@@ -2175,6 +2139,7 @@ function WeekView({
   const noVerifiedDays = dayLoads.every((day) => day.outsidePeriod);
   const partialWeek = !noVerifiedDays && dayLoads.some((day) => day.outsidePeriod);
   const todayKey = dateKeyFromDate(new Date());
+  const selectedDateKey = dateKeyFromDate(selectedDate);
   const weekRange = `${WEEK_DATE_FORMATTER.format(dayLoads[0].date)} – ${WEEK_DATE_FORMATTER.format(dayLoads[dayLoads.length - 1].date)}`;
 
   return (
@@ -2194,7 +2159,7 @@ function WeekView({
         <CompareGroupsButton onClick={onCompareGroups} />
         <details className="week-map-disclosure" open={loadMapOpen} onToggle={(event) => setLoadMapOpen(event.currentTarget.open)}>
           <summary><Activity size={15} aria-hidden="true" /> Карта нагрузки <ChevronDown size={17} aria-hidden="true" /></summary>
-          <WeekMap dayLoads={dayLoads} onSelectDate={onSelectDate} />
+          <WeekMap dayLoads={dayLoads} selectedDateKey={selectedDateKey} onSelectDate={onSelectDate} />
         </details>
 
         <div className="mode-switch" role="radiogroup" aria-label="Тип недели">
@@ -2426,20 +2391,23 @@ function SessionScheduleView({ lessons, notes, groupNrec, getLessonChoice, onCho
   );
 }
 
-function WeekMap({ dayLoads, onSelectDate }: { dayLoads: WeekDayLoad[]; onSelectDate: (date: Date) => void }) {
-  const todayKey = dateKeyFromDate(new Date());
+function WeekMap({ dayLoads, selectedDateKey, onSelectDate }: { dayLoads: WeekDayLoad[]; selectedDateKey: string; onSelectDate: (date: Date) => void }) {
   const maxCount = Math.max(1, ...dayLoads.map((day) => day.count));
   return (
     <section className="week-map week-rhythm" aria-label="Нагрузка по дням недели">
       <div className="week-rhythm-grid">
-        {dayLoads.map((day) => (
+        {dayLoads.map((day) => {
+          const dayKey = dateKeyFromDate(day.date);
+          const active = dayKey === selectedDateKey;
+          return (
           <button
             type="button"
-            className={`week-rhythm-day ${dateKeyFromDate(day.date) === todayKey ? "active" : ""}`}
+            className={`week-rhythm-day ${active ? "active" : ""}`}
             key={day.dayName}
+            data-date={dayKey}
             onClick={() => onSelectDate(day.date)}
             aria-label={`Открыть ${day.dayName}: ${day.count ? formatLessonCount(day.count) : day.outsidePeriod ? "нет данных" : "без пар"}`}
-            aria-current={dateKeyFromDate(day.date) === todayKey ? "date" : undefined}
+            aria-current={active ? "date" : undefined}
           >
             <span className="week-rhythm-meter" aria-hidden="true">
               <i style={{ height: day.count ? `${Math.max(16, Math.round((day.count / maxCount) * 100))}%` : "3px" }} />
@@ -2449,7 +2417,8 @@ function WeekMap({ dayLoads, onSelectDate }: { dayLoads: WeekDayLoad[]; onSelect
             <span className="week-rhythm-date">{WEEK_DATE_FORMATTER.format(day.date).replace(".", "")}</span>
             <small>{day.outsidePeriod ? "·" : day.count}</small>
           </button>
-        ))}
+        );
+        })}
       </div>
     </section>
   );
@@ -2790,23 +2759,8 @@ function SkeletonView({ light }: { light: boolean }) {
   );
 }
 
-const NOTES_HOVER_WARMUP_MS = 120;
-
 function BottomNav({ activeTab, navPulseKey, onTabChange, sidebarCollapsed }: { activeTab: AppTab; navPulseKey: number; onTabChange: (tab: AppTab) => void; sidebarCollapsed: boolean }) {
   const navRef = useRef<HTMLElement>(null);
-  const notesWarmupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleNotesHoverWarmup = useCallback(() => {
-    if (notesWarmupTimerRef.current != null) return;
-    notesWarmupTimerRef.current = window.setTimeout(() => {
-      notesWarmupTimerRef.current = null;
-      void loadNotesView().catch(() => undefined);
-    }, NOTES_HOVER_WARMUP_MS);
-  }, []);
-  const cancelNotesHoverWarmup = useCallback(() => {
-    if (notesWarmupTimerRef.current == null) return;
-    window.clearTimeout(notesWarmupTimerRef.current);
-    notesWarmupTimerRef.current = null;
-  }, []);
   useLayoutEffect(() => {
     if (navPulseKey === 0) return;
     const nav = navRef.current;
@@ -2866,11 +2820,11 @@ function BottomNav({ activeTab, navPulseKey, onTabChange, sidebarCollapsed }: { 
           type="button"
           aria-label={label}
           title={sidebarCollapsed ? label : undefined}
-          onPointerEnter={() => {
-            if (tab === "notes") scheduleNotesHoverWarmup();
+          onPointerDown={() => {
+            if (tab === "notes") void loadNotesView().catch(() => undefined);
           }}
-          onPointerLeave={() => {
-            if (tab === "notes") cancelNotesHoverWarmup();
+          onPointerEnter={() => {
+            if (tab === "notes") void loadNotesView().catch(() => undefined);
           }}
           onFocus={(event) => {
             if (tab === "notes" && event.currentTarget.matches(":focus-visible")) void loadNotesView().catch(() => undefined);

@@ -2,8 +2,12 @@
 
 :root[data-surface-ui="glass-ios"] {
   --lg-dock-height: 60px;
-  --lg-dock-gap: 14px;
-  --nav-total-height: calc(var(--lg-dock-height) + var(--lg-dock-gap) + var(--safe-bottom));
+  /* Зазор над home indicator: safe-area уже учитывает полосу индикатора */
+  --lg-dock-gap: 10px;
+  --lg-dock-bottom: max(var(--lg-dock-gap), var(--safe-bottom));
+  --lg-nav-pad-x: 6px;
+  --lg-nav-slot: calc((100% - var(--lg-nav-pad-x) * 2) / 4);
+  --nav-total-height: calc(var(--lg-dock-height) + var(--lg-dock-bottom));
   --nav-bar-height: var(--lg-dock-height);
 }
 
@@ -15,15 +19,15 @@
     z-index: 12;
     left: 50%;
     right: auto;
-    bottom: calc(var(--lg-dock-gap) + var(--safe-bottom));
+    bottom: var(--lg-dock-bottom);
     transform: translateX(-50%);
     width: min(420px, calc(100% - 28px));
     max-width: calc(100% - 28px);
     height: var(--lg-dock-height);
     min-height: var(--lg-dock-height);
-    flex: 0 0 var(--lg-dock-height);
     margin: 0;
-    padding: 5px 6px;
+    flex: 0 0 0 !important;
+    padding: 5px var(--lg-nav-pad-x);
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: 1fr;
@@ -42,9 +46,9 @@
 
   :root[data-surface-ui="glass-ios"] .nav-selection {
     top: 5px !important;
-    left: 6px !important;
+    left: var(--lg-nav-pad-x) !important;
     height: calc(100% - 10px) !important;
-    width: calc((100% - 12px) / 4 - 4px) !important;
+    width: var(--lg-nav-slot) !important;
     border: 0.5px solid color-mix(in srgb, var(--glass-stroke) 88%, transparent) !important;
     border-radius: var(--lg-radius-dock-inner) !important;
     background:
@@ -67,16 +71,20 @@
       linear-gradient(100deg, transparent 6%, rgba(255, 255, 255, 0.55) 48%, transparent 84%) !important;
   }
 
+  :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="0"] .nav-selection {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="1"] .nav-selection {
-    transform: translate3d(calc(100% + 4px), 0, 0) !important;
+    transform: translate3d(100%, 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="2"] .nav-selection {
-    transform: translate3d(calc(200% + 8px), 0, 0) !important;
+    transform: translate3d(200%, 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="3"] .nav-selection {
-    transform: translate3d(calc(300% + 12px), 0, 0) !important;
+    transform: translate3d(300%, 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav button {
@@ -129,7 +137,7 @@
   }
 
   :root[data-surface-ui="glass-ios"] .content-scroll {
-    padding-bottom: calc(var(--lg-dock-height) + var(--lg-dock-gap) + 16px + var(--safe-bottom)) !important;
+    padding-bottom: calc(var(--lg-dock-height) + var(--lg-dock-bottom) + 12px) !important;
   }
 }
 

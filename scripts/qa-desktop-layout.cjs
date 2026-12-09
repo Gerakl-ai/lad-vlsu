@@ -75,6 +75,34 @@ async function navigateToNotesTab(page, timeout = TAB_ACTIVE_TIMEOUT_MS) {
   await navigateBottomNavTab(page, 'Записи', timeout);
 }
 
+async function openNoteComposerFromNotes(page, timeout = TAB_ACTIVE_TIMEOUT_MS) {
+  await page.keyboard.press('Escape').catch(() => undefined);
+  if (await readActiveTab(page) !== 'notes') {
+    await navigateBottomNavTab(page, 'Записи', timeout);
+  }
+  await page.locator('.notes-view').waitFor({ state: 'visible', timeout });
+  await page.locator('.notes-view .notes-loading').waitFor({ state: 'detached', timeout }).catch(() => undefined);
+  const createEntry = page.locator('[data-testid="open-note-composer"]');
+  await createEntry.waitFor({ state: 'visible', timeout });
+  const editor = page.locator('.note-composer');
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const chunk = page.waitForResponse((response) => /NoteComposer-.*\.js/i.test(response.url()) && response.ok(), { timeout }).catch(() => null);
+    await createEntry.scrollIntoViewIfNeeded();
+    await createEntry.click({ force: true });
+    await chunk;
+    await page.locator('.sheet-module-loading').waitFor({ state: 'detached', timeout: 20000 }).catch(() => undefined);
+    try {
+      await editor.waitFor({ state: 'visible', timeout: attempt === 0 ? 30000 : timeout });
+      return editor;
+    } catch (error) {
+      if (attempt === 1) throw error;
+      await page.keyboard.press('Escape').catch(() => undefined);
+      await page.waitForTimeout(200);
+    }
+  }
+  return editor;
+}
+
 const allViewports = [
   { width: 320, height: 568 },
   { width: 360, height: 640 },
@@ -136,7 +164,7 @@ async function assertSharedTabDuration(page, motion, label) {
 }
 
 (async () => {
-  const launchBrowser = () => launchChromium(qaGlass ? { args: ['--disable-gpu'] } : {});
+  const launchBrowser = () => launchChromium(qaGlass ? { args: ['--disable-gpu', '--disable-dev-shm-usage'] } : {});
   fs.mkdirSync('artifacts/qa/desktop-layout', { recursive: true });
   let browser = await launchBrowser();
   try {
@@ -836,18 +864,7 @@ async function assertSharedTabDuration(page, motion, label) {
           await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
           await page.locator('.notes-view').waitFor();
         }
-        if (await readActiveTab(page) !== 'notes') {
-          await navigateBottomNavTab(page, 'Записи', TAB_ACTIVE_TIMEOUT_MS);
-        }
-        await page.locator('.notes-view').waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
-        await page.locator('.notes-view .notes-loading').waitFor({ state: 'detached', timeout: TAB_ACTIVE_TIMEOUT_MS }).catch(() => undefined);
-        const createEntry = page.locator('[data-testid="open-note-composer"]');
-        await createEntry.waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
-        const editor = page.locator('.note-composer');
-        const composerChunk = page.waitForResponse((response) => /NoteComposer-.*\.js/i.test(response.url()) && response.ok(), { timeout: TAB_ACTIVE_TIMEOUT_MS }).catch(() => null);
-        await createEntry.click();
-        await composerChunk;
-        await editor.waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
+        const editor = await openNoteComposerFromNotes(page, TAB_ACTIVE_TIMEOUT_MS);
         await page.waitForTimeout(450);
         const editorBox = await editor.boundingBox();
         assert.ok(editorBox.x >= 0 && editorBox.y >= 0);

@@ -116,7 +116,7 @@
 }
 
 :root[data-surface-ui="glass-ios"] .today-date-navigator {
-  padding: 4px;
+  padding: 3px;
   border-radius: calc(var(--lg-radius-group) + 6px);
   border: 0.5px solid var(--glass-content-border);
   background: color-mix(in srgb, var(--theme-control) 42%, transparent);
@@ -124,8 +124,9 @@
 }
 
 :root[data-surface-ui="glass-ios"] .today-date-launch {
-  border-radius: calc(var(--lg-radius-group) + 4px);
-  background: color-mix(in srgb, var(--theme-control) 55%, transparent) !important;
+  border-radius: calc(var(--lg-radius-group) + 2px);
+  border: 0.5px solid color-mix(in srgb, var(--glass-content-border) 88%, transparent) !important;
+  background: color-mix(in srgb, var(--theme-control) 62%, transparent) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 

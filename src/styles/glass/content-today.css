@@ -27,6 +27,39 @@
   background: color-mix(in srgb, var(--theme-panel-solid) 88%, transparent);
 }
 
+/* Date navigator: одна капсула, активный день по центру сетки */
+:root[data-surface-ui="glass-ios"] .today-date-navigator {
+  align-items: stretch;
+  gap: 4px;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+}
+
+:root[data-surface-ui="glass-ios"] .date-step {
+  align-self: stretch;
+  min-height: 52px;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch {
+  align-self: stretch;
+  min-height: 52px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 4px 8px 4px 6px;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-tile {
+  width: 44px;
+  height: 44px;
+  align-self: center;
+  justify-self: center;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-copy {
+  align-content: center;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root[data-surface-ui="glass-ios"] .hero-sigil {
     -webkit-backdrop-filter: none;
