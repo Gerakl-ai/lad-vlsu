@@ -82,10 +82,11 @@ async function openNoteComposerFromNotes(page, timeout = TAB_ACTIVE_TIMEOUT_MS) 
   }
   await page.locator('.notes-view').waitFor({ state: 'visible', timeout });
   await page.locator('.notes-view .notes-loading').waitFor({ state: 'detached', timeout }).catch(() => undefined);
-  const createEntry = page.locator('[data-testid="open-note-composer"]');
-  await createEntry.waitFor({ state: 'visible', timeout });
   const editor = page.locator('.note-composer');
+  const resolveCreateEntry = () => page.locator('[data-testid="open-note-composer"], button.notes-empty-create').first();
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const createEntry = resolveCreateEntry();
+    await createEntry.waitFor({ state: 'visible', timeout });
     const chunk = page.waitForResponse((response) => /NoteComposer-.*\.js/i.test(response.url()) && response.ok(), { timeout }).catch(() => null);
     await createEntry.scrollIntoViewIfNeeded();
     await createEntry.click({ force: true });
@@ -96,7 +97,11 @@ async function openNoteComposerFromNotes(page, timeout = TAB_ACTIVE_TIMEOUT_MS) 
       return editor;
     } catch (error) {
       if (attempt === 1) throw error;
+      if (page.__qaCrashed || (await readActiveTab(page)) === null) throw error;
       await page.keyboard.press('Escape').catch(() => undefined);
+      await editor.waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
+      await navigateToNotesTab(page, timeout);
+      await page.locator('.notes-view').waitFor({ state: 'visible', timeout });
       await page.waitForTimeout(200);
     }
   }
@@ -166,14 +171,10 @@ async function assertSharedTabDuration(page, motion, label) {
 (async () => {
   const launchBrowser = () => launchChromium(qaGlass ? { args: ['--disable-gpu', '--disable-dev-shm-usage'] } : {});
   fs.mkdirSync('artifacts/qa/desktop-layout', { recursive: true });
-  let browser = await launchBrowser();
+  const browser = await launchBrowser();
   try {
     for (let viewportIndex = 0; viewportIndex < viewports.length; viewportIndex += 1) {
       const viewport = viewports[viewportIndex];
-      if (qaGlass && viewportIndex > 0) {
-        await browser.close();
-        browser = await launchBrowser();
-      }
       const isMobile = viewport.width <= 560;
       const { deviceScaleFactor = isMobile ? 3 : 1, ...viewportSize } = viewport;
       const page = await browser.newPage({
@@ -185,8 +186,11 @@ async function assertSharedTabDuration(page, motion, label) {
       let notesChunkRequested = false;
       let notesChunkContinued = false;
       let releaseNotesChunk = () => {};
+      const notesLazyLoadProbe = { armed: false };
       const savedAt = '2026-11-04T14:20:00.000Z';
       if (viewport.width === 1024) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
         await page.addInitScript(() => {
           window.requestIdleCallback = (callback) => {
             window.__deferredIdleCallback = callback;
@@ -195,8 +199,13 @@ async function assertSharedTabDuration(page, motion, label) {
           window.cancelIdleCallback = () => {};
         });
         await page.route('**/assets/NotesView-*.js', async (route) => {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-          await route.continue();
+          if (!notesLazyLoadProbe.armed) {
+            await route.continue();
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          const response = await route.fetch();
+          await route.fulfill({ response });
         });
       }
       if (viewport.width === 402) {
@@ -375,6 +384,7 @@ async function assertSharedTabDuration(page, motion, label) {
           assert.ok(detailBottomGap >= -120 && detailBottomGap <= 120, JSON.stringify(todaySummaryGeometry));
           if (viewport.width === 1280) await page.screenshot({ path: 'artifacts/qa/desktop-layout/today-workspace-1280x800.png' });
           if (viewport.width === 1024) {
+            notesLazyLoadProbe.armed = true;
             const notesChunkLoading = page.locator('.notes-chunk-loading').waitFor({ state: 'visible', timeout: 8000 });
             await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
             await waitForActiveTab(page, 'notes', 20000);

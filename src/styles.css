@@ -1863,16 +1863,20 @@ select,
 
 .timeline-card {
   position: relative;
-  padding: 0 15px;
-  --timeline-left: 99px;
+  --timeline-inset-x: 15px;
+  --lesson-time-col: 64px;
+  --route-dot-size: 18px;
+  --lesson-rail-gap: 11px;
+  --timeline-left: calc(var(--timeline-inset-x) + var(--lesson-time-col) + var(--lesson-rail-gap) + var(--route-dot-size) / 2);
   --timeline-top: 78px;
+  padding: 0 var(--timeline-inset-x);
   overflow: hidden;
 }
 
 .timeline-card::before {
   content: "";
   position: absolute;
-  left: calc(var(--timeline-left) - 1px);
+  left: calc(var(--timeline-left) - 1.5px);
   top: var(--timeline-top);
   bottom: 24px;
   width: 3px;
@@ -1948,10 +1952,10 @@ select,
 .lesson-row-button {
   width: 100%;
   display: grid;
-  grid-template-columns: 64px 18px minmax(0, 1fr) minmax(28px, max-content);
+  grid-template-columns: var(--lesson-time-col) var(--route-dot-size) minmax(0, 1fr) minmax(28px, max-content);
   grid-template-rows: auto auto;
   align-items: start;
-  gap: 7px 11px;
+  gap: 7px var(--lesson-rail-gap);
   min-height: 94px;
   padding: 16px 0 14px;
   color: inherit;
@@ -2015,8 +2019,9 @@ select,
   grid-column: 2;
   grid-row: 1;
   align-self: center;
-  width: 18px;
-  height: 18px;
+  justify-self: center;
+  width: var(--route-dot-size);
+  height: var(--route-dot-size);
   display: grid;
   place-items: center;
   border: 3px solid rgba(var(--accent-soft-rgb), 0.72);
@@ -2200,7 +2205,7 @@ select,
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin: 0 0 16px 93px;
+  margin: 0 0 16px calc(var(--timeline-left) + var(--route-dot-size) / 2 + 10px);
   padding-right: 12px;
 }
 
@@ -4174,6 +4179,11 @@ button.day-title > svg {
 }
 
 .bottom-nav {
+  --nav-track-pad-l: max(10px, var(--safe-left));
+  --nav-track-pad-r: max(10px, var(--safe-right));
+  --nav-track-gap: 2px;
+  --nav-track-width: calc(100% - var(--nav-track-pad-l) - var(--nav-track-pad-r));
+  --nav-slot-width: calc((var(--nav-track-width) - 3 * var(--nav-track-gap)) / 4);
   position: relative;
   flex: 0 0 var(--nav-total-height);
   width: 100%;
@@ -4182,10 +4192,10 @@ button.day-title > svg {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: var(--nav-bar-height);
   align-content: start;
-  gap: 2px;
+  gap: var(--nav-track-gap);
   height: var(--nav-total-height);
   min-height: var(--nav-total-height);
-  padding: 6px max(10px, var(--safe-right)) var(--nav-dock-bottom) max(10px, var(--safe-left));
+  padding: 6px var(--nav-track-pad-r) var(--nav-dock-bottom) var(--nav-track-pad-l);
   background:
     linear-gradient(180deg, rgba(var(--accent-rgb), 0.14), transparent 40%),
     linear-gradient(180deg, #0c1622, #05070a);
@@ -4213,7 +4223,7 @@ button.day-title > svg {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 6px max(10px, var(--safe-right)) var(--nav-dock-bottom) max(10px, var(--safe-left));
+  inset: 6px var(--nav-track-pad-r) var(--nav-dock-bottom) var(--nav-track-pad-l);
   border: 1px solid rgba(var(--accent-soft-rgb), 0.16);
   border-radius: 28px;
   background: color-mix(in srgb, var(--theme-panel-solid) 76%, transparent);
@@ -4225,8 +4235,8 @@ button.day-title > svg {
   position: absolute;
   z-index: 0;
   top: 9px;
-  left: calc(max(10px, var(--safe-left)) + 2px);
-  width: calc((100% - max(10px, var(--safe-left)) - max(10px, var(--safe-right)) - 6px) / 4 - 4px);
+  left: var(--nav-track-pad-l);
+  width: var(--nav-slot-width);
   height: calc(var(--nav-bar-height) - 6px);
   border: 1px solid color-mix(in srgb, rgba(var(--accent-rgb), 0.52) 72%, rgba(255, 255, 255, 0.42));
   border-radius: 23px;
@@ -4260,9 +4270,9 @@ button.day-title > svg {
   animation: nav-selection-prism .5s cubic-bezier(.2,.78,.2,1) both;
 }
 
-.bottom-nav[data-active-index="1"] .nav-selection { transform: translate3d(calc(100% + 6px),0,0); }
-.bottom-nav[data-active-index="2"] .nav-selection { transform: translate3d(calc(200% + 12px),0,0); }
-.bottom-nav[data-active-index="3"] .nav-selection { transform: translate3d(calc(300% + 18px),0,0); }
+.bottom-nav[data-active-index="1"] .nav-selection { transform: translate3d(calc(var(--nav-slot-width) + var(--nav-track-gap)), 0, 0); }
+.bottom-nav[data-active-index="2"] .nav-selection { transform: translate3d(calc(2 * (var(--nav-slot-width) + var(--nav-track-gap))), 0, 0); }
+.bottom-nav[data-active-index="3"] .nav-selection { transform: translate3d(calc(3 * (var(--nav-slot-width) + var(--nav-track-gap))), 0, 0); }
 
 .bottom-nav button {
   position: relative;
@@ -4892,16 +4902,11 @@ button.day-title > svg {
   }
 
   .timeline-card {
-    --timeline-left: 91px;
+    --lesson-time-col: 56px;
   }
 
   .lesson-row-button {
-    grid-template-columns: 56px 18px minmax(0, 1fr) minmax(24px, max-content);
     min-height: 88px;
-  }
-
-  .lesson-detail {
-    margin-left: 85px;
   }
 
   .lesson-time strong,
@@ -5277,8 +5282,10 @@ button.day-title > svg {
   }
 
   .today-detail-scroll .timeline-card {
-    --timeline-left: 76px;
-    padding-inline: 12px;
+    --timeline-inset-x: 12px;
+    --lesson-time-col: 48px;
+    --route-dot-size: 16px;
+    --lesson-rail-gap: 8px;
   }
 
   .today-detail-scroll .timeline-summary {
@@ -5290,8 +5297,8 @@ button.day-title > svg {
   }
 
   .today-detail-scroll .lesson-row-button {
-    grid-template-columns: 48px 16px minmax(0, 1fr) 20px;
-    gap: 6px 8px;
+    grid-template-columns: var(--lesson-time-col) var(--route-dot-size) minmax(0, 1fr) 20px;
+    gap: 6px var(--lesson-rail-gap);
     min-height: 78px;
     padding: 12px 0 11px;
   }
@@ -5302,8 +5309,6 @@ button.day-title > svg {
   }
 
   .today-detail-scroll .route-dot {
-    width: 16px;
-    height: 16px;
     border-width: 2px;
     box-shadow: 0 0 0 6px var(--theme-panel-solid);
   }

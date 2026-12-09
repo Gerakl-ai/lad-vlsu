@@ -1,10 +1,12 @@
 import { BookCheck, CalendarClock, Check, ChevronRight, Circle, GripVertical, LoaderCircle, Pin, Trash2 } from "lucide-react";
-import DOMPurify from "dompurify";
 import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { noteKindLabel } from "./noteClassifier";
 import type { NoteDropPlacement } from "./noteOrdering";
+import { notePreviewHtml } from "./notePreview";
 import type { SmartNote } from "./noteTypes";
+
+export { notePreviewHtml } from "./notePreview";
 
 interface NoteCardProps {
   note: SmartNote;
@@ -30,18 +32,6 @@ function noteBody(note: SmartNote) {
   const lines = note.text.split(/\r?\n/);
   if (lines.length <= 1) return "";
   return lines.slice(1).join("\n").trim();
-}
-
-export function notePreviewHtml(note: SmartNote) {
-  if (!note.contentHtml) return "";
-  const documentValue = new DOMParser().parseFromString(note.contentHtml, "text/html");
-  const firstBlock = documentValue.body.querySelector("p, h1, h2, h3");
-  if (firstBlock && !firstBlock.querySelector("img") && firstBlock.textContent?.trim() === note.title) firstBlock.remove();
-  return DOMPurify.sanitize(documentValue.body.innerHTML, {
-    ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "u", "s", "mark", "span", "ul", "ol", "li", "blockquote", "h2", "h3", "img"],
-    ALLOWED_ATTR: ["class", "style", "src", "alt", "title", "width", "height", "data-type", "data-checked"],
-    ADD_DATA_URI_TAGS: ["img"]
-  });
 }
 
 function formatNoteDate(value: string) {

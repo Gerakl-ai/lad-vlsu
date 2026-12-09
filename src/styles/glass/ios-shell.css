@@ -77,15 +77,15 @@
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="1"] .nav-selection {
-    transform: translate3d(100%, 0, 0) !important;
+    transform: translate3d(var(--lg-nav-slot), 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="2"] .nav-selection {
-    transform: translate3d(200%, 0, 0) !important;
+    transform: translate3d(calc(2 * var(--lg-nav-slot)), 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="3"] .nav-selection {
-    transform: translate3d(300%, 0, 0) !important;
+    transform: translate3d(calc(3 * var(--lg-nav-slot)), 0, 0) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav button {

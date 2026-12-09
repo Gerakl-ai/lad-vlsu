@@ -21,7 +21,7 @@ import {
   SquarePen,
   X
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LessonSlot, WeekMode } from "../../types";
 import { FolderSheet } from "./FolderSheet";
@@ -122,6 +122,16 @@ function iconForSpace(space: string) {
 }
 
 const WIDE_NOTE_WORKSPACE_QUERY = "(min-width: 1280px) and (min-height: 600px)";
+const NOTES_LIST_RENDER_CHUNK = 48;
+
+function scheduleIdleWork(callback: () => void) {
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(callback, { timeout: 1200 });
+    return () => cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(callback, 32);
+  return () => window.clearTimeout(id);
+}
 
 export function NotesView({
   visualSrc,
@@ -167,6 +177,8 @@ export function NotesView({
   const [revealedNoteId, setRevealedNoteId] = useState<string | null>(null);
   const [reorderState, setReorderState] = useState<NoteReorderState | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState("");
+  const [listRenderLimit, setListRenderLimit] = useState(NOTES_LIST_RENDER_CHUNK);
+  const deferredQuery = useDeferredValue(query);
   const voiceRequestIdRef = useRef(0);
   const reorderStateRef = useRef<NoteReorderState | null>(null);
   const reorderOriginRef = useRef({ x: 0, y: 0 });
@@ -211,11 +223,24 @@ export function NotesView({
     return [{ id: "all", label: "Все", icon: Inbox }, ...folderFilters, ...dynamic];
   }, [folders, notes]);
 
-  const openCount = notes.filter((note) => note.status === "open").length;
-  const showNoteControls = ready && notes.length > 0;
-  const studyCount = notes.filter((note) => note.status === "open" && (note.space === "Учёба" || note.kind === "homework")).length;
   const todayDateKey = new Date().toDateString();
-  const todayCount = notes.filter((note) => note.status === "open" && note.dueAt && new Date(note.dueAt).toDateString() === todayDateKey).length;
+  const { openCount, studyCount, todayCount, deadlineCount } = useMemo(() => {
+    let open = 0;
+    let study = 0;
+    let today = 0;
+    let deadlines = 0;
+    for (const note of notes) {
+      if (note.status !== "open") continue;
+      open += 1;
+      if (note.space === "Учёба" || note.kind === "homework") study += 1;
+      if (note.dueAt) {
+        deadlines += 1;
+        if (new Date(note.dueAt).toDateString() === todayDateKey) today += 1;
+      }
+    }
+    return { openCount: open, studyCount: study, todayCount: today, deadlineCount: deadlines };
+  }, [notes, todayDateKey]);
+  const showNoteControls = ready && notes.length > 0;
   const summaryFilters = useMemo<SmartFilter[]>(() => [
     { id: "smart:open", label: "Открытые", icon: ListTodo, matches: (note) => note.status === "open" },
     { id: "smart:study", label: "Учёба", icon: BookOpenCheck, matches: (note) => note.status === "open" && (note.space === "Учёба" || note.kind === "homework") },
@@ -223,14 +248,29 @@ export function NotesView({
   ], [todayDateKey]);
   const selectedFilter = [...summaryFilters, ...filters].find((filter) => filter.id === activeFilter) ?? filters[0];
   const visibleNotes = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("ru-RU");
+    const normalizedQuery = deferredQuery.trim().toLocaleLowerCase("ru-RU");
     return notes.filter((note) => {
       if (selectedFilter.matches && !selectedFilter.matches(note)) return false;
       if (selectedFilter.space && note.space !== selectedFilter.space) return false;
       if (!normalizedQuery) return true;
       return `${note.title} ${note.text} ${note.space} ${note.topic ?? ""} ${note.subjectLabel ?? ""}`.toLocaleLowerCase("ru-RU").includes(normalizedQuery);
     });
-  }, [notes, query, selectedFilter]);
+  }, [deferredQuery, notes, selectedFilter]);
+  const renderedNotes = useMemo(
+    () => visibleNotes.slice(0, listRenderLimit),
+    [listRenderLimit, visibleNotes]
+  );
+
+  useEffect(() => {
+    setListRenderLimit(NOTES_LIST_RENDER_CHUNK);
+  }, [activeFilter, deferredQuery, notes.length]);
+
+  useEffect(() => {
+    if (renderedNotes.length >= visibleNotes.length) return;
+    return scheduleIdleWork(() => {
+      setListRenderLimit((limit) => Math.min(visibleNotes.length, limit + NOTES_LIST_RENDER_CHUNK));
+    });
+  }, [renderedNotes.length, visibleNotes.length]);
   const selectedPreviewNote = wideDesktop
     ? visibleNotes.find((note) => note.id === selectedNoteId) ?? visibleNotes[0] ?? null
     : null;
@@ -238,8 +278,6 @@ export function NotesView({
   const calendarDate = new Date();
   const calendarDay = calendarDate.getDate();
   const calendarMonth = new Intl.DateTimeFormat("ru-RU", { month: "short" }).format(calendarDate).replace(".", "");
-  const deadlineCount = notes.filter((note) => note.status === "open" && note.dueAt).length;
-
   function updateReorderState(next: NoteReorderState | null) {
     reorderStateRef.current = next;
     setReorderState(next);
@@ -585,7 +623,7 @@ export function NotesView({
         <section className={`notes-list ${reorderState ? "is-reordering" : ""}`} aria-label={`Записи: ${selectedFilter.label}`}>
           <header><span>{selectedFilter.label}</span><strong>{visibleNotes.length}</strong></header>
           <p className="visually-hidden" aria-live="polite">{reorderAnnouncement}</p>
-          {visibleNotes.map((note) => (
+          {renderedNotes.map((note) => (
             <NoteCard
               key={note.id}
               note={note}

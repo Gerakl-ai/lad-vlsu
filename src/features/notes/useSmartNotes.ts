@@ -16,6 +16,7 @@ import {
   storeNote,
   type NotesLoadStatus
 } from "./noteStorage";
+import { isDoneNoteExpired, partitionExpiredDoneNotes } from "./noteRetention";
 import type { LessonNoteContext, NoteClassification, NoteDocumentInput, NoteFolder, SmartNote } from "./noteTypes";
 
 const FOLDER_COLORS = ["#6bd6ff", "#59dfc1", "#ffc55f", "#ff8a7f", "#d89cff", "#76a8ff"];
@@ -73,7 +74,9 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
     let active = true;
     Promise.all([loadNotesWithStatus(), loadFoldersWithStatus()]).then(([loaded, storedFolders]) => {
       if (!active) return;
-      setNotes(sortNotes(loaded.notes));
+      const { keep, purge } = partitionExpiredDoneNotes(loaded.notes);
+      if (purge.length) void Promise.all(purge.map((note) => removeNote(note.id)));
+      setNotes(sortNotes(keep));
       setFolders(storedFolders.folders);
       setStorageStatus(loaded.status);
       setFolderStorageStatus(storedFolders.status);
@@ -93,9 +96,12 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
       setFolderStorageStatus(storedFolders.status);
       if (storedFolders.status !== "unavailable") setFolders(storedFolders.folders);
       if (loaded.status === "unavailable") return;
+      const { keep: loadedKeep, purge } = partitionExpiredDoneNotes(loaded.notes);
+      if (purge.length) void Promise.all(purge.map((note) => removeNote(note.id)));
       setNotes((current) => {
-        const merged = new Map(loaded.notes.map((note) => [note.id, note]));
+        const merged = new Map(loadedKeep.map((note) => [note.id, note]));
         current.forEach((note) => {
+          if (isDoneNoteExpired(note)) return;
           const saved = merged.get(note.id);
           if (!saved || Date.parse(note.updatedAt) > Date.parse(saved.updatedAt)) merged.set(note.id, note);
         });

@@ -13,6 +13,20 @@ const NOTES_DELETED_KEY = "lad.notes.deleted.v1";
 const FOLDERS_FALLBACK_KEY = "lad.note-folders.fallback";
 const DRAFTS_FALLBACK_KEY = "lad.note-drafts.fallback";
 const DEFAULT_DATE = "2026-01-01T00:00:00.000Z";
+const NOTES_MIRROR_IDLE_THRESHOLD = 96;
+
+function scheduleNotesMirrorRepair(notes: SmartNote[]) {
+  const write = () => writeFallback(NOTES_FALLBACK_KEY, notes);
+  if (notes.length <= NOTES_MIRROR_IDLE_THRESHOLD) {
+    write();
+    return;
+  }
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(write, { timeout: 4000 });
+    return;
+  }
+  window.setTimeout(write, 0);
+}
 
 export const DEFAULT_NOTE_FOLDERS: NoteFolder[] = [
   { id: "inbox", name: "Входящие", color: "#9ca8ba", system: true, createdAt: DEFAULT_DATE },
@@ -164,7 +178,7 @@ export async function loadNotesWithStatus({ repairMirror = true } = {}): Promise
   }
   const deleted = new Set(readFallback<string[]>(NOTES_DELETED_KEY, []));
   const normalized = notes.filter((note) => !deleted.has(note.id)).map(normalizeStoredNote);
-  if (repairMirror && status !== "unavailable") writeFallback(NOTES_FALLBACK_KEY, normalized);
+  if (repairMirror && status !== "unavailable") scheduleNotesMirrorRepair(normalized);
   return { notes: normalized, status };
 }
 
