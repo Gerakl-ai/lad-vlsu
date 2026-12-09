@@ -12,7 +12,10 @@
 }
 
 :root[data-surface-ui="glass-ios"] .timeline-card {
-  padding: 2px 12px 6px;
+  --timeline-inset-x: 12px;
+  --route-dot-size: 14px;
+  --lesson-rail-gap: 9px;
+  padding: 2px var(--timeline-inset-x) 6px;
   overflow: hidden;
   border-radius: calc(var(--lg-radius-group) + 4px) !important;
 }
@@ -36,13 +39,26 @@
 
 :root[data-surface-ui="glass-ios"] .route-dot {
   border-width: 2px;
-  width: 14px;
-  height: 14px;
+  width: var(--route-dot-size);
+  height: var(--route-dot-size);
 }
 
 :root[data-surface-ui="glass-ios"] .current .route-dot {
   border-color: rgb(var(--accent-rgb));
   box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--accent-rgb)) 28%, transparent);
+}
+
+@media (max-width: 480px) {
+  :root[data-surface-ui="glass-ios"] .timeline-card {
+    --lesson-time-col: 50px;
+    --lesson-rail-gap: 8px;
+  }
+
+  :root[data-surface-ui="glass-ios"] .lesson-row-button {
+    gap: 6px var(--lesson-rail-gap);
+    padding-block: 10px;
+    min-height: 48px;
+  }
 }
 
 :root[data-surface-ui="glass-ios"] .week-rhythm-day strong {
