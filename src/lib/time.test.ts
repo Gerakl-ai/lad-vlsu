@@ -6,12 +6,12 @@ import type { LessonSlot } from "../types";
 
 describe("anchoredScheduleDayAfterClock", () => {
   it("rolls forward only while anchored to the live day", () => {
-    const yesterday = new Date("2026-10-08T23:30:00+03:00");
-    yesterday.setHours(0, 0, 0, 0);
-    const todayMorning = new Date("2026-10-09T08:00:00+03:00");
+    const localDay = (year: number, month: number, day: number, hours = 12) => new Date(year, month - 1, day, hours, 0, 0, 0);
+    const yesterday = localDay(2026, 10, 8);
+    const todayMorning = localDay(2026, 10, 9, 8);
     expect(dateKeyFromDate(anchoredScheduleDayAfterClock(yesterday, true, todayMorning)!)).toBe("2026-10-09");
     expect(anchoredScheduleDayAfterClock(yesterday, false, todayMorning)).toBeNull();
-    const today = new Date("2026-10-09T00:00:00+03:00");
+    const today = localDay(2026, 10, 9, 0);
     expect(anchoredScheduleDayAfterClock(today, true, todayMorning)).toBeNull();
   });
 });
