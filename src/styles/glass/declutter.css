@@ -15,11 +15,29 @@
   display: none !important;
 }
 
-/* Марка группы: material вместо градиентного badge-monolith */
-:root[data-surface-ui="glass-ios"] .group-brand-mark {
+/* Марка группы: material на тёмной теме; на светлой — цветной badge и тёмный текст */
+:root[data-surface-ui="glass-ios"]:not([data-theme-mode="light"]) .group-brand-mark {
   background: color-mix(in srgb, var(--theme-control) 80%, transparent) !important;
   border: 0.5px solid var(--glass-content-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .group-brand-mark {
+  color: color-mix(in srgb, var(--text) 94%, rgb(var(--badge-b, var(--accent-rgb))));
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, rgb(var(--badge-a, var(--accent-soft-rgb))) 78%, white),
+      color-mix(in srgb, rgb(var(--badge-b, var(--accent-rgb))) 62%, white)
+    ) !important;
+  border: 1px solid color-mix(in srgb, rgb(var(--badge-b, var(--accent-rgb))) 36%, var(--glass-content-border)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 4px 12px color-mix(in srgb, rgb(var(--badge-b, var(--accent-rgb))) 16%, transparent) !important;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .group-brand-mark small {
+  color: color-mix(in srgb, var(--text) 72%, rgb(var(--badge-b, var(--accent-rgb))));
 }
 
 /* Меньше конкурирующих теней на карточках недели */

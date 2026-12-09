@@ -21,7 +21,7 @@
 :root[data-surface-ui="glass-ios"] .brand-button p {
   font-size: var(--lg-font-subhead);
   line-height: var(--lg-leading-body);
-  font-weight: var(--lg-weight-medium);
+  font-weight: var(--lg-weight-semibold);
   color: var(--muted);
 }
 
@@ -177,12 +177,12 @@
 :root[data-surface-ui="glass-ios"] .bottom-nav button,
 :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button {
   font-size: var(--lg-font-caption-2);
-  font-weight: var(--lg-weight-medium);
+  font-weight: var(--lg-weight-bold);
   text-shadow: none !important;
 }
 
 :root[data-surface-ui="glass-ios"] .bottom-nav button.active {
-  font-weight: var(--lg-weight-semibold);
+  font-weight: var(--lg-weight-bold);
 }
 
 @media (min-width: 1280px) and (min-height: 600px) {
@@ -237,7 +237,7 @@
 
 :root[data-surface-ui="glass-ios"] .sync-line {
   font-size: var(--lg-font-footnote);
-  font-weight: var(--lg-weight-regular);
+  font-weight: var(--lg-weight-semibold);
 }
 
 :root[data-surface-ui="glass-ios"] .day-title h3 {

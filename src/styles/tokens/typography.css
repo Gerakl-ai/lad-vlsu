@@ -23,16 +23,16 @@
   --lg-tracking-body: -0.011em;
   --lg-tracking-caps: 0.06em;
 
-  --lg-weight-regular: 400;
-  --lg-weight-medium: 500;
-  --lg-weight-semibold: 600;
-  --lg-weight-bold: 700;
+  /* Веса как в classic (750–950), не HIG 400–700 */
+  --lg-weight-regular: 750;
+  --lg-weight-medium: 800;
+  --lg-weight-semibold: 850;
+  --lg-weight-bold: 900;
 
   --lg-font-sans: var(--font-sans);
 
   font-family: var(--lg-font-sans);
   font-feature-settings: var(--font-features);
-  letter-spacing: var(--lg-tracking-body);
 }
 
 @media (max-width: 768px) {
