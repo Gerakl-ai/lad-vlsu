@@ -146,12 +146,12 @@ async function deleteValue(storeName: string, id: string): Promise<void> {
 
 export type NotesLoadStatus = "database" | "fallback" | "unavailable";
 
-export async function loadNotesWithStatus(): Promise<{ notes: SmartNote[]; status: NotesLoadStatus }> {
-  const fallbackNotes = readFallback<SmartNote[]>(NOTES_FALLBACK_KEY, []);
+export async function loadNotesWithStatus({ repairMirror = true } = {}): Promise<{ notes: SmartNote[]; status: NotesLoadStatus }> {
   let notes: SmartNote[];
   let status: NotesLoadStatus = "database";
   try {
     const storedNotes = await getAll<SmartNote>(NOTES_STORE);
+    const fallbackNotes = readFallback<SmartNote[]>(NOTES_FALLBACK_KEY, []);
     const merged = new Map(fallbackNotes.map((note) => [note.id, note]));
     storedNotes.forEach((note) => {
       const fallback = merged.get(note.id);
@@ -159,12 +159,12 @@ export async function loadNotesWithStatus(): Promise<{ notes: SmartNote[]; statu
     });
     notes = [...merged.values()];
   } catch {
-    notes = fallbackNotes;
-    status = fallbackNotes.length ? "fallback" : "unavailable";
+    notes = readFallback<SmartNote[]>(NOTES_FALLBACK_KEY, []);
+    status = notes.length ? "fallback" : "unavailable";
   }
   const deleted = new Set(readFallback<string[]>(NOTES_DELETED_KEY, []));
   const normalized = notes.filter((note) => !deleted.has(note.id)).map(normalizeStoredNote);
-  if (status !== "unavailable") writeFallback(NOTES_FALLBACK_KEY, normalized);
+  if (repairMirror && status !== "unavailable") writeFallback(NOTES_FALLBACK_KEY, normalized);
   return { notes: normalized, status };
 }
 
@@ -222,18 +222,23 @@ function mergeDefaultFolders(stored: NoteFolder[]) {
   return [...DEFAULT_NOTE_FOLDERS, ...custom];
 }
 
-export async function loadFolders(): Promise<NoteFolder[]> {
-  const fallback = readFallback<NoteFolder[]>(FOLDERS_FALLBACK_KEY, []);
+export async function loadFoldersWithStatus({ repairMirror = true } = {}): Promise<{ folders: NoteFolder[]; status: NotesLoadStatus }> {
   try {
     const stored = await getAll<NoteFolder>(FOLDERS_STORE);
+    const fallback = readFallback<NoteFolder[]>(FOLDERS_FALLBACK_KEY, []);
     const merged = new Map(fallback.map((folder) => [folder.id, folder]));
     stored.forEach((folder) => merged.set(folder.id, folder));
     const folders = mergeDefaultFolders([...merged.values()]);
-    writeFallback(FOLDERS_FALLBACK_KEY, folders);
-    return folders;
+    if (repairMirror) writeFallback(FOLDERS_FALLBACK_KEY, folders);
+    return { folders, status: "database" };
   } catch {
-    return mergeDefaultFolders(fallback);
+    const fallback = readFallback<NoteFolder[]>(FOLDERS_FALLBACK_KEY, []);
+    return { folders: mergeDefaultFolders(fallback), status: fallback.length ? "fallback" : "unavailable" };
   }
+}
+
+export async function loadFolders(): Promise<NoteFolder[]> {
+  return (await loadFoldersWithStatus()).folders;
 }
 
 export async function storeFolder(folder: NoteFolder): Promise<boolean> {
@@ -252,23 +257,19 @@ export async function removeFolder(folderId: string): Promise<void> {
   } catch { /* Pending database deletions still need tombstone reconciliation. */ }
 }
 
-export async function loadDraft(draftId: string): Promise<NoteDraft | null> {
-  const fallback = readDraftSnapshot(draftId);
+export async function loadDraftWithStatus(draftId: string) {
   try {
-    const database = await openDatabase();
-    try {
-      const stored = await new Promise<NoteDraft | null>((resolve, reject) => {
-        const request = database.transaction(DRAFTS_STORE, "readonly").objectStore(DRAFTS_STORE).get(draftId);
-        request.onsuccess = () => resolve((request.result as NoteDraft | undefined) ?? null);
-        request.onerror = () => reject(request.error);
-      });
-      return !stored || fallback && Date.parse(fallback.updatedAt) > Date.parse(stored.updatedAt) ? fallback : stored;
-    } finally {
-      database.close();
-    }
+    const stored = await runStoreRequest<NoteDraft | undefined>(DRAFTS_STORE, "readonly", (store) => store.get(draftId));
+    return { draft: newestDraft(stored ?? null, readDraftSnapshot(draftId)), verified: true };
   } catch {
-    return fallback;
+    return { draft: readDraftSnapshot(draftId), verified: false };
   }
+}
+
+export function newestDraft(primary: NoteDraft | null, other?: NoteDraft | null) {
+  if (!primary) return other ?? null;
+  if (!other) return primary;
+  return (Date.parse(other.updatedAt) || 0) > (Date.parse(primary.updatedAt) || 0) ? other : primary;
 }
 
 export function readDraftSnapshot(draftId: string) {
@@ -281,23 +282,21 @@ export function readDraftsSnapshot() {
 }
 
 export async function loadDraftsWithStatus(): Promise<{ drafts: NoteDraft[]; status: NotesLoadStatus }> {
-  let fallbackAvailable = false;
-  let fallback: Record<string, NoteDraft> = {};
-  try {
-    localStorage.getItem(DRAFTS_FALLBACK_KEY);
-    fallback = readFallback<Record<string, NoteDraft>>(DRAFTS_FALLBACK_KEY, {});
-    fallbackAvailable = true;
-  } catch { /* Storage can be disabled entirely. */ }
   try {
     const stored = await getAll<NoteDraft>(DRAFTS_STORE);
-    const merged = new Map(Object.values(fallback).map((draft) => [draft.id, draft]));
+    const merged = new Map(readDraftsSnapshot().map((draft) => [draft.id, draft]));
     stored.forEach((draft) => {
       const existing = merged.get(draft.id);
       if (!existing || Date.parse(draft.updatedAt) > Date.parse(existing.updatedAt)) merged.set(draft.id, draft);
     });
     return { drafts: [...merged.values()], status: "database" };
   } catch {
-    return { drafts: Object.values(fallback), status: fallbackAvailable ? "fallback" : "unavailable" };
+    try {
+      localStorage.getItem(DRAFTS_FALLBACK_KEY);
+      return { drafts: readDraftsSnapshot(), status: "fallback" };
+    } catch {
+      return { drafts: [], status: "unavailable" };
+    }
   }
 }
 

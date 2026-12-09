@@ -1,0 +1,74 @@
+/* Week map and day blocks */
+
+/* Обёртка «Неделя»: в classic — var(--theme-panel), выглядит как серая плита поверх mesh */
+:root[data-surface-ui="glass-ios"] .week-overview {
+  border: 0.5px solid var(--glass-content-border) !important;
+  border-radius: calc(var(--lg-radius-group) + 4px) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
+    var(--glass-content-fill) !important;
+  box-shadow: var(--lg-material-elev-1) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .week-overview {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 28%, transparent 46%),
+    var(--glass-content-fill) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .week-map,
+:root[data-surface-ui="glass-ios"] .week-toolbar,
+:root[data-surface-ui="glass-ios"] .day-block {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: var(--glass-radius-card);
+  border-color: var(--glass-content-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 22%),
+    var(--glass-content-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-surface-ui="glass-ios"] .week-map-day {
+  border-radius: calc(var(--glass-radius-card) - 6px);
+}
+
+:root[data-surface-ui="glass-ios"] .week-map-day + .week-map-day {
+  box-shadow: inset 0 0.5px 0 var(--glass-separator);
+}
+
+:root[data-surface-ui="glass-ios"] .week-map.week-rhythm {
+  padding: 10px 12px;
+}
+
+:root[data-surface-ui="glass-ios"] .week-view .week-map.week-rhythm {
+  border-top: 0.5px solid var(--glass-separator);
+  border-bottom: 0.5px solid var(--glass-separator);
+  background: transparent;
+}
+
+:root[data-surface-ui="glass-ios"] .week-rhythm-day {
+  border-radius: var(--lg-radius-group-inset);
+  border: 0.5px solid transparent;
+  transition:
+    background 0.22s var(--lg-ease-spring, ease),
+    border-color 0.22s ease,
+    transform 0.22s var(--lg-ease-spring, ease);
+}
+
+:root[data-surface-ui="glass-ios"] .week-rhythm-day:hover,
+:root[data-surface-ui="glass-ios"] .week-rhythm-day:focus-visible,
+:root[data-surface-ui="glass-ios"] .week-rhythm-day.active {
+  border-color: color-mix(in srgb, rgb(var(--accent-rgb)) 32%, transparent);
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 12%, var(--glass-content-fill));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root[data-surface-ui="glass-ios"] .week-rhythm-meter i {
+  box-shadow: none;
+  background: linear-gradient(180deg, rgb(var(--accent-rgb)), color-mix(in srgb, rgb(var(--accent-rgb)) 55%, var(--muted)));
+}

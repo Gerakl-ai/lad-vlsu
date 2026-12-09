@@ -1,3 +1,9 @@
+import {
+  LEGACY_GLASS_THEME_ID,
+  MIGRATE_GLASS_THEME_TO,
+  syncGlassSurface
+} from "../../surface/glassSurface";
+
 export type ThemeId =
   | "ember"
   | "obsidian"
@@ -171,12 +177,29 @@ export function isThemeId(value: string | null): value is ThemeId {
 
 export function readTheme(): ThemeId {
   try {
+    if (typeof window !== "undefined") {
+      const fromUrl = new URLSearchParams(window.location.search).get("theme");
+      if (fromUrl === LEGACY_GLASS_THEME_ID) {
+        localStorage.setItem(THEME_STORAGE_KEY, MIGRATE_GLASS_THEME_TO);
+        localStorage.setItem(THEME_SCHEMA_VERSION_KEY, THEME_SCHEMA_VERSION);
+        return MIGRATE_GLASS_THEME_TO;
+      }
+      if (isThemeId(fromUrl)) {
+        localStorage.setItem(THEME_STORAGE_KEY, fromUrl);
+        localStorage.setItem(THEME_SCHEMA_VERSION_KEY, THEME_SCHEMA_VERSION);
+        return fromUrl;
+      }
+    }
     if (localStorage.getItem(THEME_SCHEMA_VERSION_KEY) !== THEME_SCHEMA_VERSION) {
       localStorage.setItem(THEME_SCHEMA_VERSION_KEY, THEME_SCHEMA_VERSION);
       localStorage.setItem(THEME_STORAGE_KEY, DEFAULT_THEME_ID);
       return DEFAULT_THEME_ID;
     }
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === LEGACY_GLASS_THEME_ID) {
+      localStorage.setItem(THEME_STORAGE_KEY, MIGRATE_GLASS_THEME_TO);
+      return MIGRATE_GLASS_THEME_TO;
+    }
     if (isThemeId(stored)) return stored;
   } catch {
     // Storage can be unavailable in private browsing; the default remains usable.
@@ -294,4 +317,5 @@ export function applyTheme(themeId: ThemeId, customTheme = readCustomTheme()) {
   } catch {
     // Theme still applies for the current session.
   }
+  syncGlassSurface();
 }

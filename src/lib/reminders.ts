@@ -1,9 +1,11 @@
 import type { LessonSlot, NotificationCapability, ReminderSettings, WeekMode } from "../types";
-import { currentDayIndex, minutesFromTime, nowMinutes, selectDayLessons } from "./time";
+import { currentDayIndex, dateKeyFromDate, hasConfirmedLessonTime, minutesFromTime, selectDayLessons } from "./time";
 import { assetUrl } from "./assetUrl";
 
-const REMINDER_TIMER_KEY = "lad.reminder.timer.v2";
 const NOTIFICATION_TIMEOUT_MS = 1800;
+const MINUTE_MS = 60_000;
+let cancelActiveSchedule: (() => void) | undefined;
+let remindersForDay = { date: "", sent: new Set<string>(), pending: new Map<string, number>() };
 
 function isIOSDevice() {
   const nav = navigator as Navigator & { standalone?: boolean };
@@ -120,20 +122,31 @@ export async function requestNotificationPermission() {
   return Notification.requestPermission();
 }
 
-function timeout<T>(promise: Promise<T>, fallback: T) {
-  return Promise.race([
-    promise,
-    new Promise<T>((resolve) => window.setTimeout(() => resolve(fallback), NOTIFICATION_TIMEOUT_MS))
-  ]);
-}
-
-async function activeServiceWorkerRegistration() {
+async function activeServiceWorkerRegistration(signal?: AbortSignal) {
   if (!("serviceWorker" in navigator)) return null;
-  const ready = await timeout(navigator.serviceWorker.ready, null);
-  return ready;
+  if (signal?.aborted) return null;
+
+  let timer: number | undefined;
+  let abort: (() => void) | undefined;
+  const fallback = new Promise<null>((resolve) => {
+    abort = () => resolve(null);
+    timer = window.setTimeout(abort, NOTIFICATION_TIMEOUT_MS);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    return await Promise.race([navigator.serviceWorker.ready, fallback]);
+  } finally {
+    window.clearTimeout(timer);
+    if (abort) signal?.removeEventListener("abort", abort);
+  }
 }
 
-export async function sendLocalNotification(title: string, body: string, tag = "lad-test") {
+async function deliverLocalNotification(
+  getTitle: () => string | undefined,
+  body: string,
+  tag: string,
+  signal?: AbortSignal
+) {
   if (typeof Notification === "undefined") {
     throw new Error("Notification API is not available");
   }
@@ -141,7 +154,14 @@ export async function sendLocalNotification(title: string, body: string, tag = "
     throw new Error("Notification permission is not granted");
   }
 
-  const registration = await activeServiceWorkerRegistration();
+  const registration = await activeServiceWorkerRegistration(signal);
+  if (signal?.aborted) return;
+  if (Notification.permission !== "granted") {
+    throw new Error("Notification permission is not granted");
+  }
+  const title = getTitle();
+  if (title === undefined) return;
+
   if (registration) {
     await registration.showNotification(title, {
       body,
@@ -158,6 +178,10 @@ export async function sendLocalNotification(title: string, body: string, tag = "
     tag,
     icon: assetUrl("icons/icon-192.png")
   });
+}
+
+export async function sendLocalNotification(title: string, body: string, tag = "lad-test") {
+  await deliverLocalNotification(() => title, body, tag);
 }
 
 export async function sendTestNotification() {
@@ -178,28 +202,92 @@ export function scheduleNextReminder(
   settings: ReminderSettings,
   onScheduled?: (message: string) => void
 ) {
-  const previous = Number(window.sessionStorage.getItem(REMINDER_TIMER_KEY));
-  if (previous) window.clearTimeout(previous);
-
-  if (!canUseNotifications(settings)) return;
-
-  const today = selectDayLessons(lessons, currentDayIndex(), weekMode);
-  const target = today.find((lesson) => lesson.timeStatus !== "unconfirmed" && lesson.end
-    && minutesFromTime(lesson.start) - settings.minutesBefore > nowMinutes());
-  if (!target) {
-    onScheduled?.("На сегодня напоминаний больше нет");
+  cancelActiveSchedule?.();
+  if (!canUseNotifications(settings)) {
+    remindersForDay.pending.clear();
     return;
   }
 
-  const delayMs = (minutesFromTime(target.start) - settings.minutesBefore - nowMinutes()) * 60 * 1000;
-  const timer = window.setTimeout(() => {
-    sendLocalNotification(
-      `Через ${settings.minutesBefore} мин: ${target.subject}`,
-      `${target.start}-${target.end}${target.room ? `, ${target.room}` : ""}`,
-      `lad-${target.id}`
-    ).catch(() => onScheduled?.("Не удалось отправить напоминание. Проверь разрешения браузера."));
-  }, Math.max(0, delayMs));
+  const now = new Date();
+  const date = dateKeyFromDate(now);
+  if (remindersForDay.date !== date) remindersForDay = { date, sent: new Set(), pending: new Map() };
+  const { sent, pending } = remindersForDay;
+  const previouslyQueued = new Map(pending);
+  pending.clear();
+  const seen = new Set(sent);
+  const upcoming: Array<{ lesson: LessonSlot & { end: string }; startsAt: number; dueAt: number }> = [];
 
-  window.sessionStorage.setItem(REMINDER_TIMER_KEY, String(timer));
-  onScheduled?.(`Следующее напоминание: ${target.start}, ${target.subject}`);
+  for (const lesson of selectDayLessons(lessons, currentDayIndex(now), weekMode, now)) {
+    if (!hasConfirmedLessonTime(lesson) || seen.has(lesson.id)) continue;
+    const start = new Date(now);
+    const minutes = minutesFromTime(lesson.start);
+    const startsAt = start.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+    const dueAt = startsAt - settings.minutesBefore * MINUTE_MS;
+    if (startsAt <= now.getTime() || (dueAt < now.getTime() && previouslyQueued.get(lesson.id) !== dueAt)) continue;
+    seen.add(lesson.id);
+    pending.set(lesson.id, dueAt);
+    upcoming.push({ lesson, startsAt, dueAt });
+  }
+  upcoming.sort((a, b) => a.dueAt - b.dueAt);
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer: number | undefined;
+  const cancel = () => {
+    window.clearTimeout(timer);
+    controller.abort();
+    if (cancelActiveSchedule === cancel) cancelActiveSchedule = undefined;
+  };
+  cancelActiveSchedule = cancel;
+
+  let index = 0;
+  function armNext() {
+    if (signal.aborted) return;
+    const current = new Date();
+    if (dateKeyFromDate(current) !== date) return;
+    const target = upcoming[index];
+    if (!target) {
+      onScheduled?.("На сегодня напоминаний больше нет");
+      return;
+    }
+
+    const { lesson, startsAt, dueAt } = target;
+    timer = window.setTimeout(() => {
+      timer = undefined;
+      const current = new Date();
+      if (dateKeyFromDate(current) !== date) return;
+      if (current.getTime() < dueAt) {
+        armNext();
+        return;
+      }
+      index++;
+      if (current.getTime() < startsAt) {
+        void deliverLocalNotification(
+          () => {
+            const deliveryTime = new Date();
+            const remaining = startsAt - deliveryTime.getTime();
+            pending.delete(lesson.id);
+            if (remaining <= 0 || dateKeyFromDate(deliveryTime) !== date || sent.has(lesson.id)) return;
+            sent.add(lesson.id);
+            return `Через ${Math.ceil(remaining / MINUTE_MS)} мин: ${lesson.subject}`;
+          },
+          `${lesson.start}-${lesson.end}${lesson.room ? `, ${lesson.room}` : ""}`,
+          `lad-${lesson.id}`,
+          signal
+        ).catch(() => {
+          if (!signal.aborted) {
+            pending.delete(lesson.id);
+            onScheduled?.("Не удалось отправить напоминание. Проверь разрешения браузера.");
+          }
+        });
+      } else {
+        pending.delete(lesson.id);
+      }
+      armNext();
+    }, Math.max(0, dueAt - current.getTime()));
+    onScheduled?.(`Следующее напоминание: ${lesson.start}, ${lesson.subject}`);
+  }
+
+  armNext();
+  return cancel;
 }

@@ -1,0 +1,108 @@
+/* Notes list and cards */
+
+:root[data-surface-ui="glass-ios"] .note-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: var(--glass-radius-card);
+  border-color: var(--glass-content-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 28%),
+    var(--glass-content-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 22px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-surface-ui="glass-ios"] .note-card::after {
+  animation: none;
+  opacity: 0.25;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-pulse,
+:root[data-surface-ui="glass-ios"] .notes-search {
+  border: 0.5px solid var(--glass-content-border) !important;
+  border-radius: var(--lg-radius-group) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 26%),
+    var(--glass-content-fill) !important;
+  box-shadow: var(--lg-material-elev-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .notes-pulse,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .notes-search {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.1) 30%, transparent 48%),
+    var(--glass-content-fill) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-search:focus-within {
+  border-color: color-mix(in srgb, rgb(var(--accent-rgb)) 42%, var(--glass-content-border)) !important;
+  box-shadow:
+    var(--lg-material-elev-1),
+    0 0 0 1px color-mix(in srgb, rgb(var(--accent-rgb)) 18%, transparent);
+}
+
+:root[data-surface-ui="glass-ios"] .quick-capture:not(.create-entry) {
+  border: 0.5px solid var(--glass-content-border) !important;
+  border-radius: var(--lg-radius-group) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 28%),
+    var(--glass-content-fill) !important;
+  box-shadow: var(--lg-material-elev-1);
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list {
+  border-radius: var(--glass-radius-card);
+  border: 1px solid var(--glass-content-border);
+  background: color-mix(in srgb, var(--glass-content-fill) 55%, transparent);
+  overflow: hidden;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list > header {
+  border-bottom: 0.5px solid var(--glass-separator);
+  background: color-mix(in srgb, var(--theme-control) 40%, transparent);
+}
+
+/* Inset grouped rows (Telegram-like list, без blur) */
+:root[data-surface-ui="glass-ios"] .notes-list .note-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--glass-content-fill) 94%, transparent) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list .note-swipe-shell + .note-swipe-shell .note-card {
+  box-shadow: inset 0 0.5px 0 var(--glass-separator) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list .note-swipe-shell:first-of-type .note-card {
+  border-radius: var(--lg-radius-group-inset) var(--lg-radius-group-inset) 0 0 !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list .note-swipe-shell:last-of-type .note-card {
+  border-radius: 0 0 var(--lg-radius-group-inset) var(--lg-radius-group-inset) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list .note-swipe-shell:only-of-type .note-card {
+  border-radius: var(--lg-radius-group-inset) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list .note-card-main > strong {
+  font-weight: var(--lg-weight-semibold);
+  line-height: var(--lg-leading-body);
+}
+
+:root[data-surface-ui="glass-ios"] .notes-empty,
+:root[data-surface-ui="glass-ios"] .notes-storage-warning {
+  border-radius: var(--lg-radius-group);
+  border: 0.5px solid var(--glass-content-border);
+  background: var(--glass-content-fill);
+  box-shadow: var(--lg-material-elev-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"] .composer-layer,
+:root[data-surface-ui="glass-ios"] .calendar-layer {
+  background: color-mix(in srgb, var(--theme-body) 55%, rgba(0, 0, 0, 0.35));
+}

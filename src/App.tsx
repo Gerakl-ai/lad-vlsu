@@ -59,9 +59,9 @@ import { downloadNotesBackup, parseNotesArchive } from "./features/notes/noteBac
 import { deadlineForCalendarDate } from "./features/notes/noteDeadline";
 import { createLessonNoteContext, notesLinkedToLesson } from "./features/notes/noteLinking";
 import type { NoteComposerRequest, NoteDraft, NoteFolder, SmartNote } from "./features/notes/noteTypes";
-import { importDrafts, loadDraftsWithStatus, type NotesLoadStatus } from "./features/notes/noteStorage";
+import { importDrafts, loadDraftsWithStatus, loadFoldersWithStatus, loadNotesWithStatus, type NotesLoadStatus } from "./features/notes/noteStorage";
 import { useSmartNotes } from "./features/notes/useSmartNotes";
-import { importPersonalEvents, personalEventsOnDate, usePersonalEvents, type PersonalEvent } from "./features/notes/personalEvents";
+import { importPersonalEvents, personalEventsOnDate, readPersonalEventsWithStatus, usePersonalEvents, type PersonalEvent } from "./features/notes/personalEvents";
 import { GroupPickerSheet } from "./features/groups/GroupPickerSheet";
 import { DesktopCommandPalette, type DesktopCommand } from "./components/DesktopCommandPalette";
 import "./features/groups/comparison.css";
@@ -93,8 +93,10 @@ import { isSelectedScheduleUpdate } from "./lib/scheduleUpdate";
 import { readReminderSettings, writeReminderSettings } from "./lib/storage";
 import { getNotificationCapability, requestNotificationPermission, scheduleNextReminder, sendTestNotification } from "./lib/reminders";
 import { resolveScreenSwipe } from "./lib/screenGestures";
+import { isActiveTabRetap, scrollBehaviorForTabRetap, scrollTabToTop, tabScrollContainer } from "./lib/tabNavigation";
 import { weekStartForMode } from "./lib/academicWeek";
 import {
+  anchoredScheduleDayAfterClock,
   currentDayIndex,
   addDays,
   dateForWeekDay,
@@ -278,18 +280,6 @@ function initialAppTab(): AppTab {
   return requested === "week" || requested === "notes" || requested === "settings" ? requested : "today";
 }
 
-const LANDSCAPE_TAB_SCROLLER: Record<AppTab, string> = {
-  today: ".today-detail-scroll",
-  week: ".week-list",
-  notes: ".notes-list",
-  settings: ".settings-panels"
-};
-
-function tabScrollContainer(tab: AppTab, outer: HTMLElement | null) {
-  if (!outer || !window.matchMedia("(orientation: landscape) and (max-height: 560px)").matches) return outer;
-  return outer.querySelector<HTMLElement>(LANDSCAPE_TAB_SCROLLER[tab]) ?? outer;
-}
-
 export function App() {
   const [selectedGroup, setSelectedGroup] = useState<GroupProfile | null>(INITIAL_GROUP);
   const [schedule, setSchedule] = useState<ScheduleState | null>(INITIAL_SCHEDULE);
@@ -309,7 +299,7 @@ export function App() {
   const [themeId, setThemeId] = useState<ThemeId>(() => readTheme());
   const [customTheme, setCustomTheme] = useState<CustomTheme>(() => readCustomTheme());
   const [themeSheetOpen, setThemeSheetOpen] = useState(false);
-  const [groupPickerOpen, setGroupPickerOpen] = useState(false);
+  const [groupPickerOpen, setGroupPickerOpen] = useState(() => !INITIAL_GROUP && !INITIAL_GROUP_LINK);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [calendarCreateOnOpen, setCalendarCreateOnOpen] = useState(false);
@@ -326,6 +316,7 @@ export function App() {
   const [tabMotion, setTabMotion] = useState<{ id: number; direction: "forward" | "backward"; to: AppTab }>({ id: 0, direction: "forward", to: activeTab });
   const contentScrollRef = useRef<HTMLDivElement>(null);
   const pendingTabRef = useRef<AppTab>(activeTab);
+  const [navPulseKey, setNavPulseKey] = useState(0);
   const tabScrollPositionsRef = useRef<Record<AppTab, number>>({ today: 0, week: 0, notes: 0, settings: 0 });
   const scheduleRef = useRef<ScheduleState | null>(schedule);
   const selectedGroupRef = useRef<GroupProfile | null>(selectedGroup);
@@ -345,6 +336,7 @@ export function App() {
   const screenGestureRef = useRef<ActiveScreenGesture | null>(null);
   const suppressGestureClickUntilRef = useRef(0);
   const groupLinkHandledRef = useRef(false);
+  const anchoredToLiveDayRef = useRef(true);
 
   const nowDate = useMemo(() => new Date(nowTick), [nowTick]);
   const freshness = useMemo(() => scheduleNotice(schedule, nowTick), [schedule, nowTick]);
@@ -457,7 +449,7 @@ export function App() {
     }, STARTUP_NETWORK_BUDGET_MS);
 
     try {
-      const loaded = await loadSchedule(group, hasCache);
+      const loaded = await loadSchedule(group, hasCache, { staticOnly: !navigator.onLine });
       if (requestSequence !== refreshSequenceRef.current || selectedGroupRef.current?.nrec !== group.nrec) return;
       const preferred = alignSubgroupOrder(preferNewerSchedule(currentSchedule, loaded), loaded);
       const changed = scheduleContentSignature(currentSchedule) !== scheduleContentSignature(preferred);
@@ -512,6 +504,7 @@ export function App() {
     setGroupPickerOpen(false);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    anchoredToLiveDayRef.current = true;
     setSelectedDate(today);
     window.setTimeout(() => void refreshSchedule(), 0);
   }
@@ -616,20 +609,23 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    const preload = () => {
+    const mountNotes = () => {
       void loadNotesView().then((Component) => {
         if (!cancelled) setNotesView(() => Component);
       });
     };
+    const warmupNotes = () => {
+      void loadNotesView();
+    };
     if (activeTab === "notes") {
-      preload();
+      mountNotes();
       return () => {
         cancelled = true;
       };
     }
     const mobileWindow = window.matchMedia("(max-width: 767px), (hover: none) and (max-width: 1100px)").matches;
     if (mobileWindow) {
-      const timer = window.setTimeout(preload, 80);
+      const timer = window.setTimeout(warmupNotes, 80);
       return () => {
         cancelled = true;
         window.clearTimeout(timer);
@@ -640,13 +636,13 @@ export function App() {
       cancelIdleCallback?: (handle: number) => void;
     };
     if (idleWindow.requestIdleCallback) {
-      const handle = idleWindow.requestIdleCallback(preload, { timeout: 500 });
+      const handle = idleWindow.requestIdleCallback(warmupNotes, { timeout: 500 });
       return () => {
         cancelled = true;
         idleWindow.cancelIdleCallback?.(handle);
       };
     }
-    const timer = window.setTimeout(preload, 350);
+    const timer = window.setTimeout(warmupNotes, 350);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -667,12 +663,34 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const rolled = anchoredScheduleDayAfterClock(selectedDate, anchoredToLiveDayRef.current, new Date(nowTick));
+    if (rolled) setSelectedDate(rolled);
+  }, [nowTick, selectedDate]);
+
+  useEffect(() => {
+    const bumpClock = () => {
+      if (document.visibilityState === "visible") setNowTick(Date.now());
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) bumpClock();
+    };
+    document.addEventListener("visibilitychange", bumpClock);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("focus", bumpClock);
+    return () => {
+      document.removeEventListener("visibilitychange", bumpClock);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("focus", bumpClock);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!schedule) return;
-    scheduleNextReminder(schedule.allLessons, weekMode, settings, (message) => {
+    return scheduleNextReminder(schedule.allLessons, currentWeek, settings, (message) => {
       if (Date.now() < noticeLockUntilRef.current) return;
       setNotice(message);
     });
-  }, [schedule, settings, weekMode]);
+  }, [currentWeek, schedule, settings, todayDateKey]);
 
   async function enableReminders() {
     const capability = getNotificationCapability(settings);
@@ -739,13 +757,13 @@ export function App() {
     if (nextTab !== activeTab && pendingTabRef.current === nextTab) return;
     pendingTabRef.current = nextTab;
     const container = contentScrollRef.current;
-    const activeScroller = tabScrollContainer(activeTab, container);
-    if (nextTab === activeTab) {
-      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-      activeScroller?.scrollTo({ top: 0, behavior });
+    if (isActiveTabRetap(activeTab, nextTab)) {
+      scrollTabToTop(nextTab, container, scrollBehaviorForTabRetap());
       tabScrollPositionsRef.current[nextTab] = 0;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setNavPulseKey((key) => key + 1);
       return;
     }
+    const activeScroller = tabScrollContainer(activeTab, container);
     if (activeScroller) tabScrollPositionsRef.current[activeTab] = activeScroller.scrollTop;
     const direction = TAB_ORDER.indexOf(nextTab) > TAB_ORDER.indexOf(activeTab) ? "forward" : "backward";
     const commitTab = () => {
@@ -756,8 +774,14 @@ export function App() {
       setNotesViewLoadFailed(false);
       commitTab();
       void loadNotesView().then((Component) => {
-        setNotesView(() => Component);
-        setNotesViewLoadFailed(false);
+        const applyLoadedNotesView = () => {
+          if (pendingTabRef.current !== nextTab) return;
+          setNotesView(() => Component);
+          setNotesViewLoadFailed(false);
+        };
+        requestAnimationFrame(() => {
+          requestAnimationFrame(applyLoadedNotesView);
+        });
       }).catch(() => {
         if (pendingTabRef.current !== nextTab) return;
         setNotesViewLoadFailed(true);
@@ -768,9 +792,20 @@ export function App() {
     commitTab();
   }, [NotesView, activeTab]);
 
+  const pickScheduleDate = useCallback((date: Date) => {
+    const next = new Date(date);
+    next.setHours(0, 0, 0, 0);
+    anchoredToLiveDayRef.current = dateKeyFromDate(next) === dateKeyFromDate(new Date());
+    setSelectedDate(next);
+  }, []);
+
   const shiftSelectedDay = useCallback((offset: -1 | 1) => {
     setDayMotionDirection(offset > 0 ? "forward" : "backward");
-    setSelectedDate((date) => addDays(date, offset));
+    setSelectedDate((date) => {
+      const next = addDays(date, offset);
+      anchoredToLiveDayRef.current = dateKeyFromDate(next) === dateKeyFromDate(new Date());
+      return next;
+    });
   }, []);
 
   const openLessonComposer = useCallback((lesson: LessonSlot, date: Date, intent: "note" | "homework") => {
@@ -794,6 +829,7 @@ export function App() {
     const nextDate = new Date(date);
     nextDate.setHours(0, 0, 0, 0);
     setDayMotionDirection(nextDate.getTime() >= selectedDate.getTime() ? "forward" : "backward");
+    anchoredToLiveDayRef.current = dateKeyFromDate(nextDate) === dateKeyFromDate(new Date());
     setSelectedDate(nextDate);
     navigateToTab("today");
   }, [navigateToTab, selectedDate]);
@@ -929,7 +965,7 @@ export function App() {
       animation.onfinish = null;
       animation.cancel();
     };
-  }, [activeTab, tabMotion]);
+  }, [activeTab, tabMotion, NotesView]);
 
   const nextLabel = isSelectedToday ? "Сегодня новых пар нет" : "В этот день новых пар нет";
   const displayLessons = todayLessons;
@@ -963,7 +999,7 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <section className="phone-frame" data-sidebar-collapsed={desktopSidebarCollapsed} aria-label={`${selectedGroup?.name ?? "ВлГУ"} расписание`} inert={comparisonOpen || undefined}>
+      <section className="phone-frame" data-sidebar-collapsed={desktopSidebarCollapsed ? "true" : "false"} aria-label={`${selectedGroup?.name ?? "ВлГУ"} расписание`} inert={comparisonOpen || undefined}>
         <div className="ambient-grid" />
         <div className="light-sweep" />
         <MotionScene />
@@ -1010,8 +1046,8 @@ export function App() {
           {isLoading && (activeTab === "today" || activeTab === "week") && <SkeletonView light={lightHero} />}
 
           {isScheduleUnavailable && (activeTab === "today" || activeTab === "week") && (
-            <ScheduleAvailabilityView checking={status === "loading" || status === "checking-without-cache"} groupNrec={selectedGroup?.nrec} selectedDateKey={selectedDateKey} onRetry={() => refreshSchedule()} onGroupOpen={() => setGroupPickerOpen(true)} onRestore={lastAvailableGroupRef.current ? () => selectGroup(lastAvailableGroupRef.current!) : undefined}
-              onOpenPeriodDate={(date) => { setSelectedDate(new Date(`${date}T12:00:00`)); setCalendarCreateOnOpen(false); setCalendarOpen(true); }} />
+            <ScheduleAvailabilityView checking={status === "loading" || status === "checking-without-cache"} scheduleBusy={status === "loading" || status === "checking-without-cache" || status === "hydrating-from-cache"} groupNrec={selectedGroup?.nrec} selectedDateKey={selectedDateKey} onRetry={() => refreshSchedule()} onGroupOpen={() => setGroupPickerOpen(true)} onRestore={lastAvailableGroupRef.current ? () => selectGroup(lastAvailableGroupRef.current!) : undefined}
+              onOpenPeriodDate={(date) => { pickScheduleDate(new Date(`${date}T12:00:00`)); setCalendarCreateOnOpen(false); setCalendarOpen(true); }} />
           )}
 
           {!isLoading && !isScheduleUnavailable && activeTab === "today" && (
@@ -1049,7 +1085,7 @@ export function App() {
               onOpenNotes={() => navigateToTab("notes")}
               onOpenCalendar={() => { setCalendarCreateOnOpen(false); setCalendarOpen(true); }}
               onAddEvent={() => { setCalendarCreateOnOpen(true); setCalendarOpen(true); }}
-              onSelectDate={setSelectedDate}
+              onSelectDate={pickScheduleDate}
               onShiftDate={shiftSelectedDay}
               onOpenWeek={() => navigateToTab("week")}
               motionDirection={dayMotionDirection}
@@ -1144,13 +1180,16 @@ export function App() {
               customThemeName={customTheme.name}
               onThemeOpen={() => setThemeSheetOpen(true)}
               notes={smartNotes.notes}
+              notesReady={smartNotes.ready}
+              notesStorageStatus={smartNotes.storageStatus}
+              folderStorageStatus={smartNotes.folderStorageStatus}
               onImportNotes={smartNotes.importNotes}
               folders={smartNotes.folders}
             />
           )}
         </div>
 
-        <BottomNav activeTab={activeTab} onTabChange={navigateToTab} sidebarCollapsed={desktopSidebarCollapsed} />
+        <BottomNav activeTab={activeTab} navPulseKey={navPulseKey} onTabChange={navigateToTab} sidebarCollapsed={desktopSidebarCollapsed} />
         {comparisonOpen && selectedGroup && <Suspense fallback={createPortal(
           <div className="comparison-backdrop"><section className="comparison-sheet" role="dialog" aria-label="Открываем сравнение">
             <header className="comparison-header"><div><h2>Сравнить группы</h2></div>
@@ -2416,6 +2455,26 @@ function WeekMap({ dayLoads, onSelectDate }: { dayLoads: WeekDayLoad[]; onSelect
   );
 }
 
+function personalBackupSignature({ notes, folders, events, drafts }: {
+  notes: SmartNote[]; folders: NoteFolder[]; events: PersonalEvent[]; drafts: NoteDraft[];
+}) {
+  const byId = <T extends { id: string }>(items: T[]) => [...items].sort((a, b) => a.id.localeCompare(b.id));
+  return backupSignature({ notes: byId(notes), folders: byId(folders.filter((folder) => !folder.system)), events: byId(events), drafts: byId(drafts) });
+}
+
+async function readPersonalBackup() {
+  const [notes, folders, drafts] = await Promise.all([
+    loadNotesWithStatus({ repairMirror: false }),
+    loadFoldersWithStatus({ repairMirror: false }),
+    loadDraftsWithStatus()
+  ]);
+  const calendar = readPersonalEventsWithStatus();
+  return {
+    data: { notes: notes.notes, folders: folders.folders, events: calendar.events, drafts: drafts.drafts },
+    complete: [notes.status, folders.status, drafts.status].every((status) => status === "database") && calendar.complete
+  };
+}
+
 function SettingsView({
   settings,
   notice,
@@ -2429,6 +2488,9 @@ function SettingsView({
   customThemeName,
   onThemeOpen,
   notes,
+  notesReady,
+  notesStorageStatus,
+  folderStorageStatus,
   folders,
   onImportNotes
 }: {
@@ -2444,6 +2506,9 @@ function SettingsView({
   customThemeName: string;
   onThemeOpen: () => void;
   notes: SmartNote[];
+  notesReady: boolean;
+  notesStorageStatus: NotesLoadStatus;
+  folderStorageStatus: NotesLoadStatus;
   folders: NoteFolder[];
   onImportNotes: (notes: SmartNote[], folders?: NoteFolder[]) => Promise<number>;
 }) {
@@ -2451,6 +2516,7 @@ function SettingsView({
   const activeThemeName = themeId === "custom" ? customThemeName || "Своя тема" : activeTheme.name;
   const importInputRef = useRef<HTMLInputElement>(null);
   const [backupNotice, setBackupNotice] = useState("");
+  const [backupBusy, setBackupBusy] = useState(false);
   const [pendingBackupSignature, setPendingBackupSignature] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<NoteDraft[]>([]);
   const [draftsStatus, setDraftsStatus] = useState<NotesLoadStatus | "loading">("loading");
@@ -2465,13 +2531,57 @@ function SettingsView({
     return () => { active = false; };
   }, []);
   const currentBackupSignature = useMemo(
-    () => backupSignature({ notes, folders: folders.filter((folder) => !folder.system), events: personalEvents, drafts }),
+    () => personalBackupSignature({ notes, folders, events: personalEvents, drafts }),
     [notes, folders, personalEvents, drafts]
   );
-  const backupMade = draftsStatus === "database" && readBackupMade(currentBackupSignature);
+  const backupLoading = !notesReady || draftsStatus === "loading";
+  const canConfirmBackup = !backupLoading && notesStorageStatus === "database"
+    && folderStorageStatus === "database" && draftsStatus === "database";
+  const backupComplete = canConfirmBackup && readPersonalEventsWithStatus().complete;
+  const backupMade = backupComplete && readBackupMade(currentBackupSignature);
   const [importBusy, setImportBusy] = useState(false);
+  async function exportBackup() {
+    setBackupBusy(true);
+    setPendingBackupSignature(null);
+    try {
+      const { data, complete } = await readPersonalBackup();
+      if (!data.notes.length && !data.events.length && !data.drafts.length && !data.folders.some((folder) => !folder.system)) {
+        setBackupNotice(complete ? "Пока нечего экспортировать." : "Не удалось прочитать личные данные. Попробуй ещё раз.");
+        return;
+      }
+      downloadNotesBackup(data.notes, data.folders, data.events, data.drafts, complete);
+      setPendingBackupSignature(complete ? personalBackupSignature(data) : null);
+      setBackupNotice(complete
+        ? "Проверь, что файл сохранился в «Файлах» или загрузках, затем подтверди ниже."
+        : "Скачана частичная копия: в неё вошли только доступные данные. Не удаляй приложение.");
+    } catch {
+      setBackupNotice("Не удалось начать экспорт. Попробуйте ещё раз.");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function confirmBackup(signature: string) {
+    setBackupBusy(true);
+    try {
+      const { data, complete } = await readPersonalBackup();
+      if (!complete || signature !== personalBackupSignature(data)) {
+        setBackupNotice("Данные изменились или недоступны. Создай новую копию перед удалением приложения.");
+        return;
+      }
+      setBackupNotice(markBackupMade(signature)
+        ? "Копия подтверждена. Храните файл отдельно от приложения."
+        : "Файл сохранён, но не удалось запомнить подтверждение.");
+    } catch {
+      setBackupNotice("Не удалось проверить личные данные. Не удаляй приложение.");
+    } finally {
+      setPendingBackupSignature(null);
+      setBackupBusy(false);
+    }
+  }
+
   async function importBackup(file?: File) {
-    if (!file || importBusy) return;
+    if (!file || importBusy || backupBusy) return;
     setImportBusy(true);
     let archive: ReturnType<typeof parseNotesArchive>;
     try {
@@ -2622,42 +2732,26 @@ function SettingsView({
             <p>«Лад ВлГУ» - независимое приложение для студентов. Сверяй важные изменения с официальным расписанием ВлГУ.</p>
             <p>Личные записи и фотографии не отправляются на сервер. Для их переноса сохрани копию.</p>
           </details>
-          {(notes.length > 0 || personalEvents.length > 0 || drafts.length > 0) && draftsStatus !== "loading" && !backupMade && (
+          {!backupLoading && (!backupComplete || ((notes.length > 0 || personalEvents.length > 0 || drafts.length > 0 || folders.some((folder) => !folder.system)) && !backupMade)) && (
             <p className="backup-warning" role="status">
               <TriangleAlert size={14} aria-hidden="true" />
               <span>
-                Нет подтверждённой копии текущих записей. Если удалить приложение,
-                изменения без копии могут исчезнуть.
+                {backupComplete
+                  ? "Нет подтверждённой копии текущих записей. Если удалить приложение, изменения без копии могут исчезнуть."
+                  : "Часть личных данных не удалось проверить. Не удаляй приложение до создания полной копии."}
               </span>
             </p>
           )}
           <div className="backup-actions">
-            <button type="button" onClick={() => {
-              try {
-                downloadNotesBackup(notes, folders, personalEvents, drafts);
-                setPendingBackupSignature(draftsStatus === "database" ? currentBackupSignature : null);
-                setBackupNotice(draftsStatus === "database"
-                  ? "Проверь, что файл сохранился в «Файлах» или загрузках, затем подтверди ниже."
-                  : "Файл создан из доступных данных, но часть черновиков может быть недоступна. Не удаляй старое приложение.");
-              } catch {
-                setPendingBackupSignature(null);
-                setBackupNotice("Не удалось начать экспорт. Попробуйте ещё раз.");
-              }
-            }} disabled={importBusy || draftsStatus === "loading" || (!notes.length && !personalEvents.length && !drafts.length && !folders.some((folder) => !folder.system))}>
+            <button type="button" onClick={() => void exportBackup()} disabled={importBusy || backupBusy || backupLoading}>
               <Download size={17} /> Экспорт
             </button>
-            <button type="button" disabled={importBusy} onClick={() => importInputRef.current?.click()}>
+            <button type="button" disabled={importBusy || backupBusy} onClick={() => importInputRef.current?.click()}>
               <Upload size={17} /> Импорт
             </button>
           </div>
           {pendingBackupSignature && (
-            <button className="backup-confirm" type="button" onClick={() => {
-              markBackupMade(pendingBackupSignature);
-              setPendingBackupSignature(null);
-              setBackupNotice(pendingBackupSignature === currentBackupSignature
-                ? "Копия подтверждена. Храните файл отдельно от приложения."
-                : "Файл сохранён, но записи уже изменились. Создайте новую копию.");
-            }}>
+            <button className="backup-confirm" type="button" disabled={backupBusy || importBusy} onClick={() => void confirmBackup(pendingBackupSignature)}>
               <CheckCircle2 size={17} /> Файл сохранён
             </button>
           )}
@@ -2696,7 +2790,55 @@ function SkeletonView({ light }: { light: boolean }) {
   );
 }
 
-function BottomNav({ activeTab, onTabChange, sidebarCollapsed }: { activeTab: AppTab; onTabChange: (tab: AppTab) => void; sidebarCollapsed: boolean }) {
+const NOTES_HOVER_WARMUP_MS = 120;
+
+function BottomNav({ activeTab, navPulseKey, onTabChange, sidebarCollapsed }: { activeTab: AppTab; navPulseKey: number; onTabChange: (tab: AppTab) => void; sidebarCollapsed: boolean }) {
+  const navRef = useRef<HTMLElement>(null);
+  const notesWarmupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleNotesHoverWarmup = useCallback(() => {
+    if (notesWarmupTimerRef.current != null) return;
+    notesWarmupTimerRef.current = window.setTimeout(() => {
+      notesWarmupTimerRef.current = null;
+      void loadNotesView().catch(() => undefined);
+    }, NOTES_HOVER_WARMUP_MS);
+  }, []);
+  const cancelNotesHoverWarmup = useCallback(() => {
+    if (notesWarmupTimerRef.current == null) return;
+    window.clearTimeout(notesWarmupTimerRef.current);
+    notesWarmupTimerRef.current = null;
+  }, []);
+  useLayoutEffect(() => {
+    if (navPulseKey === 0) return;
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.dataset.navReplay = String(navPulseKey);
+    nav.classList.remove("nav-retap");
+    void nav.offsetWidth;
+    nav.classList.add("nav-retap");
+  }, [navPulseKey]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const retapAnimationNames = new Set([
+      "lg-nav-pill-retap",
+      "lg-nav-icon-retap",
+      "lg-nav-rail-retap",
+      "nav-retap-pill",
+      "nav-retap-icon",
+      "nav-retap-rail",
+      "nav-selection-prism"
+    ]);
+    const onAnimationEnd = (event: AnimationEvent) => {
+      if (!nav.classList.contains("nav-retap")) return;
+      if (!nav.contains(event.target as Node)) return;
+      if (!retapAnimationNames.has(event.animationName)) return;
+      nav.classList.remove("nav-retap");
+    };
+    nav.addEventListener("animationend", onAnimationEnd);
+    return () => nav.removeEventListener("animationend", onAnimationEnd);
+  }, []);
+
   const items = [
     { tab: "today" as const, label: "Сегодня", icon: CalendarDays },
     { tab: "week" as const, label: "Неделя", icon: Grid2X2 },
@@ -2706,25 +2848,32 @@ function BottomNav({ activeTab, onTabChange, sidebarCollapsed }: { activeTab: Ap
   const activeIndex = items.findIndex((item) => item.tab === activeTab);
 
   return (
-    <nav className="bottom-nav" aria-label="Основная навигация" data-active-index={activeIndex}>
+    <nav
+      ref={navRef}
+      className="bottom-nav"
+      aria-label="Основная навигация"
+      data-active-index={activeIndex}
+      data-nav-replay={navPulseKey || undefined}
+    >
       <span className="nav-selection" aria-hidden="true">
-        <i key={activeTab} />
+        <i key={`${activeTab}-${navPulseKey}`} />
       </span>
       {items.map(({ tab, label, icon: Icon }) => (
         <button
           key={tab}
           className={activeTab === tab ? "active" : ""}
+          data-nav-retap={activeTab === tab && navPulseKey ? String(navPulseKey) : undefined}
           type="button"
           aria-label={label}
           title={sidebarCollapsed ? label : undefined}
           onPointerEnter={() => {
-            if (tab === "notes") void loadNotesView().catch(() => undefined);
+            if (tab === "notes") scheduleNotesHoverWarmup();
           }}
-          onFocus={() => {
-            if (tab === "notes") void loadNotesView().catch(() => undefined);
+          onPointerLeave={() => {
+            if (tab === "notes") cancelNotesHoverWarmup();
           }}
-          onPointerDown={() => {
-            if (tab === "notes") void loadNotesView().catch(() => undefined);
+          onFocus={(event) => {
+            if (tab === "notes" && event.currentTarget.matches(":focus-visible")) void loadNotesView().catch(() => undefined);
           }}
           onClick={(event) => {
             event.currentTarget.blur();
@@ -2740,7 +2889,7 @@ function BottomNav({ activeTab, onTabChange, sidebarCollapsed }: { activeTab: Ap
   );
 }
 
-function ScheduleAvailabilityView({ checking, groupNrec, selectedDateKey, onRetry, onGroupOpen, onRestore, onOpenPeriodDate }: { checking: boolean; groupNrec?: string; selectedDateKey: string; onRetry: () => void; onGroupOpen: () => void; onRestore?: () => void; onOpenPeriodDate: (date: string) => void }) {
+function ScheduleAvailabilityView({ checking, scheduleBusy, groupNrec, selectedDateKey, onRetry, onGroupOpen, onRestore, onOpenPeriodDate }: { checking: boolean; scheduleBusy: boolean; groupNrec?: string; selectedDateKey: string; onRetry: () => void; onGroupOpen: () => void; onRestore?: () => void; onOpenPeriodDate: (date: string) => void }) {
   return (
     <div className="view-stack unavailable-view">
     <section className="schedule-unavailable" role="status" aria-live="polite">
@@ -2760,7 +2909,7 @@ function ScheduleAvailabilityView({ checking, groupNrec, selectedDateKey, onRetr
         <ExternalLink size={17} /> Расписание на сайте ВлГУ
       </a>
     </section>
-    <StudyCalendarPanel groupNrec={groupNrec} selectedDateKey={selectedDateKey} onOpenDate={onOpenPeriodDate} />
+    <StudyCalendarPanel groupNrec={groupNrec} selectedDateKey={selectedDateKey} onOpenDate={onOpenPeriodDate} actionsDisabled={checking || scheduleBusy} />
     </div>
   );
 }

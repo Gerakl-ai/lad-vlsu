@@ -33,6 +33,15 @@ function navigationSafeResponse(response) {
   });
 }
 
+// Offline/slow networks can leave navigation preload pending; never block a cached shell on it.
+function awaitNavigationPreload(preloadPromise) {
+  if (!preloadPromise) return Promise.resolve();
+  return Promise.race([
+    preloadPromise.catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 150))
+  ]);
+}
+
 function validBuildAsset(response, pathname) {
   if (!response?.ok) return false;
   const contentType = response.headers.get("Content-Type") || "";
@@ -224,7 +233,7 @@ self.addEventListener("fetch", (event) => {
         // The release shell and its hashed assets are installed together. Replacing only
         // index.html here would mix releases and can leave an installed PWA unbootable.
         if (cachedShell) {
-          await (event.preloadResponse?.catch(() => undefined) ?? Promise.resolve());
+          await awaitNavigationPreload(event.preloadResponse);
           return navigationSafeResponse(cachedShell);
         }
 

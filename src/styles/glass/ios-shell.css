@@ -1,0 +1,247 @@
+/* Полный визуальный редизайн под Apple Liquid Glass + Telegram dock */
+
+:root[data-surface-ui="glass-ios"] {
+  --lg-dock-height: 60px;
+  --lg-dock-gap: 14px;
+  --nav-total-height: calc(var(--lg-dock-height) + var(--lg-dock-gap) + var(--safe-bottom));
+  --nav-bar-height: var(--lg-dock-height);
+}
+
+/* ——— Плавающий таб-бар (телефон и узкий viewport) ——— */
+@media not all and (min-width: 1280px) and (min-height: 600px) {
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav,
+  :root[data-surface-ui="glass-ios"] .bottom-nav {
+    position: fixed;
+    z-index: 12;
+    left: 50%;
+    right: auto;
+    bottom: calc(var(--lg-dock-gap) + var(--safe-bottom));
+    transform: translateX(-50%);
+    width: min(420px, calc(100% - 28px));
+    max-width: calc(100% - 28px);
+    height: var(--lg-dock-height);
+    min-height: var(--lg-dock-height);
+    flex: 0 0 var(--lg-dock-height);
+    margin: 0;
+    padding: 5px 6px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 0;
+    border-radius: var(--lg-radius-dock);
+    overflow: visible;
+    isolation: isolate;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav::before,
+  :root[data-surface-ui="glass-ios"] .bottom-nav::after {
+    display: none !important;
+    content: none !important;
+    animation: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .nav-selection {
+    top: 5px !important;
+    left: 6px !important;
+    height: calc(100% - 10px) !important;
+    width: calc((100% - 12px) / 4 - 4px) !important;
+    border: 0.5px solid color-mix(in srgb, var(--glass-stroke) 88%, transparent) !important;
+    border-radius: var(--lg-radius-dock-inner) !important;
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+      linear-gradient(335deg, rgba(255, 255, 255, 0.06) 0%, transparent 38%),
+      color-mix(in srgb, var(--text) 13%, transparent) !important;
+    box-shadow:
+      inset 0 1px 0 var(--lg-specular-top),
+      inset 0 -0.5px 0 var(--glass-stroke-dark),
+      0 6px 16px rgba(0, 0, 0, 0.14) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.35) brightness(1.06);
+    backdrop-filter: blur(10px) saturate(1.35) brightness(1.06);
+    animation: none !important;
+    will-change: transform, filter;
+  }
+
+  :root[data-surface-ui="glass-ios"] .nav-selection i {
+    display: none !important;
+    background:
+      linear-gradient(100deg, transparent 6%, rgba(255, 255, 255, 0.55) 48%, transparent 84%) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="1"] .nav-selection {
+    transform: translate3d(calc(100% + 4px), 0, 0) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="2"] .nav-selection {
+    transform: translate3d(calc(200% + 8px), 0, 0) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav[data-active-index="3"] .nav-selection {
+    transform: translate3d(calc(300% + 12px), 0, 0) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button {
+    min-height: 0;
+    padding: 2px 0 1px;
+    border-radius: var(--lg-radius-dock-inner);
+    overflow: hidden;
+    color: color-mix(in srgb, var(--muted) 88%, transparent);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    text-shadow: none !important;
+    gap: 1px;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button.active {
+    color: var(--text) !important;
+    text-shadow: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav .nav-label {
+    max-width: 100%;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.012em;
+    opacity: 0.92;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button.active .nav-label {
+    font-weight: 700;
+    opacity: 1;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button::before,
+  :root[data-surface-ui="glass-ios"] .bottom-nav button::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav .nav-icon {
+    width: 26px;
+    height: 24px;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button.active .nav-icon {
+    transform: none;
+    filter: none !important;
+    animation: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .content-scroll {
+    padding-bottom: calc(var(--lg-dock-height) + var(--lg-dock-gap) + 16px + var(--safe-bottom)) !important;
+  }
+}
+
+/* ——— Верхняя капсула ——— */
+:root[data-surface-ui="glass-ios"] .topbar {
+  position: relative;
+  z-index: 11;
+  margin: calc(10px + var(--safe-top)) 14px 8px !important;
+  padding: 12px 14px 10px !important;
+  border-radius: var(--lg-radius-capsule) !important;
+}
+
+@media (min-width: 1280px) and (min-height: 600px) {
+  :root[data-surface-ui="glass-ios"] .topbar {
+    margin: 12px 20px 10px !important;
+    padding: 14px 22px 10px !important;
+    border-radius: 18px !important;
+  }
+}
+
+:root[data-surface-ui="glass-ios"] .group-brand-mark {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+:root[data-surface-ui="glass-ios"] .header-icon-button,
+:root[data-surface-ui="glass-ios"] .week-chip {
+  border-radius: 12px !important;
+  border: 0.5px solid var(--glass-content-border) !important;
+  background: color-mix(in srgb, var(--theme-control) 72%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .week-chip::after,
+:root[data-surface-ui="glass-ios"] .header-icon-button::after {
+  display: none !important;
+}
+
+/* ——— Desktop: стеклянная боковая колонка ——— */
+@media (min-width: 1280px) and (min-height: 600px) {
+  :root[data-surface-ui="glass-ios"] .phone-frame[data-sidebar-collapsed="true"] {
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav {
+    position: relative;
+    transform: none;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    align-self: stretch;
+    margin: 12px 0 16px;
+    padding: 14px 10px;
+    border: 0.5px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 20px !important;
+    border-right: 0.5px solid rgba(255, 255, 255, 0.2) !important;
+    background: color-mix(in srgb, var(--theme-panel-solid) 40%, transparent) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(1.45) !important;
+    backdrop-filter: blur(26px) saturate(1.45) !important;
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav::before,
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav::after {
+    display: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav .nav-selection {
+    display: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button {
+    border-radius: 12px !important;
+    font-weight: 600;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button.active {
+    border: 0.5px solid color-mix(in srgb, var(--glass-stroke) 82%, transparent) !important;
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
+      color-mix(in srgb, var(--text) 11%, transparent) !important;
+    box-shadow:
+      inset 0 1px 0 var(--lg-specular-mid),
+      inset 0 -0.5px 0 var(--glass-stroke-dark);
+    -webkit-backdrop-filter: blur(8px) saturate(1.28);
+    backdrop-filter: blur(8px) saturate(1.28);
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button::after {
+    display: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav button {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+    gap: 0 !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav .nav-icon {
+    margin-inline: auto;
+  }
+
+  :root[data-surface-ui="glass-ios"] .desktop-sidebar-toggle {
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--theme-control) 70%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}

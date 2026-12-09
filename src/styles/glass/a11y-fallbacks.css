@@ -1,0 +1,38 @@
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-surface-ui="glass-ios"] .glass-surface,
+  :root[data-surface-ui="glass-ios"] .lg-chrome,
+  :root[data-surface-ui="glass-ios"] .topbar,
+  :root[data-surface-ui="glass-ios"] .bottom-nav,
+  :root[data-surface-ui="glass-ios"] .group-picker-sheet,
+  :root[data-surface-ui="glass-ios"] .theme-sheet,
+  :root[data-surface-ui="glass-ios"] .note-composer,
+  :root[data-surface-ui="glass-ios"] .smart-calendar,
+  :root[data-surface-ui="glass-ios"] .comparison-sheet,
+  :root[data-surface-ui="glass-ios"] .desktop-command-palette,
+  :root[data-surface-ui="glass-ios"] .hero-sigil {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--lg-solid-bg) !important;
+    color: var(--lg-solid-text);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-surface-ui="glass-ios"] .topbar,
+  :root[data-surface-ui="glass-ios"] .bottom-nav {
+    background: var(--lg-solid-bg);
+    outline: 1px solid var(--text);
+  }
+}
+
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .topbar,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .bottom-nav,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .group-picker-sheet,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .theme-sheet,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .comparison-sheet,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .desktop-command-palette,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .hero-sigil {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--lg-solid-bg);
+}

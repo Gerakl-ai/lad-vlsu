@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:phone": "vite --host 0.0.0.0 --port 5173",
+    "dev:glass": "vite --host 127.0.0.1 --open /?glass=1",
+    "dev:glass:phone": "vite --host 0.0.0.0 --port 5173 --open /?glass=1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",

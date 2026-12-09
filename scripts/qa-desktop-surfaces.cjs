@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { launchChromium } = require('./qa-chromium-launch.cjs');
+const { withGlassQuery } = require('./qa-glass-query.cjs');
 
 const tabs = ['Сегодня', 'Неделя', 'Записи', 'Настройки'];
 const allSizes = [
@@ -13,10 +14,14 @@ const allSizes = [
 const viewportFilter = process.env.QA_VIEWPORT;
 const sizes = viewportFilter ? allSizes.filter(({ width, height }) => `${width}x${height}` === viewportFilter) : allSizes;
 const root = process.env.QA_URL || 'http://127.0.0.1:4173/';
-const url = new URL('?group=7936a2a43b11b20b01d30f5b00c73166&institute=5b42fa53ec1dd1892e5ec44a3a60a896', root).href;
+const url = new URL(
+  withGlassQuery('group=7936a2a43b11b20b01d30f5b00c73166&institute=5b42fa53ec1dd1892e5ec44a3a60a896'),
+  root,
+).href;
+const qaGlass = process.env.QA_GLASS === '1' || process.env.QA_GLASS === 'true';
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' });
+  const browser = await launchChromium();
   fs.mkdirSync('artifacts/qa/desktop-surfaces', { recursive: true });
   try {
     for (const viewport of sizes) {
@@ -141,27 +146,76 @@ const url = new URL('?group=7936a2a43b11b20b01d30f5b00c73166&institute=5b42fa53e
             const box = element.getBoundingClientRect();
             return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height), right: Math.round(box.right) };
           };
-          return { viewport: innerWidth, frame: rect('.phone-frame'), topbar: rect('.topbar'), nav: rect('.bottom-nav'), content: rect('.content-scroll'),
+          const navEl = document.querySelector('.bottom-nav');
+          return {
+            viewport: innerWidth,
+            surfaceUi: document.documentElement.dataset.surfaceUi,
+            frame: rect('.phone-frame'),
+            topbar: rect('.topbar'),
+            nav: rect('.bottom-nav'),
+            navBackdrop: navEl ? getComputedStyle(navEl).backdropFilter : 'n/a',
+            content: rect('.content-scroll'),
             primary: rect('.today-primary, .week-overview, .notes-dashboard, .settings-view'),
             secondary: rect('.today-detail-scroll, .week-list, .notes-list'),
-            weekColumns: document.querySelector('.desktop-week-calendar')?.querySelectorAll('.desktop-week-day-head').length
-              ?? (document.querySelector('.week-list') ? getComputedStyle(document.querySelector('.week-list')).gridTemplateColumns.split(' ').length : null),
-            overflow: document.documentElement.scrollWidth > innerWidth };
+            weekColumns: (() => {
+              const board = document.querySelector('.desktop-week-calendar');
+              if (board && getComputedStyle(board).display !== 'none') {
+                return board.querySelectorAll('.desktop-week-day-head').length;
+              }
+              const list = document.querySelector('.week-view:not(.session-view) > .week-list, .week-list');
+              if (list && getComputedStyle(list).display !== 'none') {
+                const columns = getComputedStyle(list).gridTemplateColumns;
+                return columns && columns !== 'none' ? columns.split(' ').length : null;
+              }
+              return null;
+            })(),
+            overflow: document.documentElement.scrollWidth > innerWidth,
+          };
         });
         assert.equal(metrics.overflow, false);
         assert.ok(metrics.frame?.right <= viewport.width + 1);
         if (viewport.width >= 1280) {
-          assert.ok(metrics.nav.right <= metrics.content.x + 1);
-          assert.ok(Math.abs(metrics.nav.y - metrics.content.y) <= 1);
-          assert.ok(metrics.content.y < 120);
+          const glassDesktop = qaGlass || metrics.surfaceUi === 'glass-ios';
+          if (glassDesktop) {
+            assert.ok(metrics.nav.x < metrics.content.x - 40, JSON.stringify(metrics));
+            const chromeBlur = await page.evaluate(() => {
+              const bf = (selector) => {
+                const el = document.querySelector(selector);
+                const value = el ? getComputedStyle(el).backdropFilter : '';
+                return value && value !== 'none' ? value : '';
+              };
+              return Boolean(bf('.topbar') || bf('.bottom-nav'));
+            });
+            assert.ok(chromeBlur, JSON.stringify(metrics));
+          } else {
+            assert.ok(metrics.nav.right <= metrics.content.x + 1);
+            assert.ok(Math.abs(metrics.nav.y - metrics.content.y) <= 1);
+          }
+          assert.ok(metrics.content.y < (glassDesktop ? 140 : 120), JSON.stringify(metrics));
         }
         if (viewport.width === 402 || viewport.height < 600) {
-          const navBottom = await page.locator('.bottom-nav').evaluate((element) => element.getBoundingClientRect().bottom);
-          assert.ok(Math.abs(navBottom - viewport.height) <= 2);
+          const navDock = await page.evaluate(() => {
+            const nav = document.querySelector('.bottom-nav');
+            const box = nav.getBoundingClientRect();
+            return {
+              navBottom: box.bottom,
+              dockGap: innerHeight - box.bottom,
+              backdrop: getComputedStyle(nav).backdropFilter,
+              surfaceUi: document.documentElement.dataset.surfaceUi,
+            };
+          });
+          if (qaGlass || navDock.surfaceUi === 'glass-ios') {
+            assert.ok(navDock.dockGap >= 8 && navDock.dockGap <= 56, JSON.stringify(navDock));
+            assert.ok(navDock.backdrop && navDock.backdrop !== 'none', JSON.stringify(navDock));
+          } else {
+            assert.ok(Math.abs(navDock.navBottom - viewport.height) <= 2, JSON.stringify(navDock));
+          }
         }
         if (viewport.width === 2560) {
           assert.ok(metrics.frame.width >= 1700);
-          if (tab === 'Неделя') assert.equal(metrics.weekColumns, 3);
+          if (tab === 'Неделя') {
+            assert.equal(metrics.weekColumns, 3, JSON.stringify(metrics));
+          }
         }
         if (viewport.width === 3440 && tab === 'Неделя') {
           assert.equal(metrics.weekColumns, 6);

@@ -1,5 +1,11 @@
-import { Check, Moon, Sun, Palette, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Check, Moon, Sun, Palette, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
+import {
+  applySurfaceDesign,
+  readSurfaceDesign,
+  saveSurfaceDesign,
+  type SurfaceDesign
+} from "../../surface/glassSurface";
 import { DEFAULT_CUSTOM_THEME, THEMES, type CustomTheme, type ThemeId } from "./theme";
 
 interface ThemeSheetProps {
@@ -44,6 +50,7 @@ const QUICK_ACCENTS = [
 
 export function ThemeSheet({ currentTheme, customTheme, open, onClose, onCustomChange, onSelect }: ThemeSheetProps) {
   const [customOpen, setCustomOpen] = useState(currentTheme === "custom");
+  const [surfaceDesign, setSurfaceDesign] = useState<SurfaceDesign>(() => readSurfaceDesign());
 
   useEffect(() => {
     if (!open) return;
@@ -54,6 +61,14 @@ export function ThemeSheet({ currentTheme, customTheme, open, onClose, onCustomC
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, open]);
   useEffect(() => { if (open) setCustomOpen(false); }, [open]);
+  useEffect(() => { if (open) setSurfaceDesign(readSurfaceDesign()); }, [open]);
+
+  function toggleSurfaceDesign() {
+    const next: SurfaceDesign = surfaceDesign === "glass-ios" ? "classic" : "glass-ios";
+    setSurfaceDesign(next);
+    saveSurfaceDesign(next);
+    applySurfaceDesign(next);
+  }
 
   if (!open) return null;
   const mode = currentTheme === "custom" ? customTheme.mode : THEMES.find((theme) => theme.id === currentTheme)?.isLight ? "light" : "dark";
@@ -97,6 +112,24 @@ export function ThemeSheet({ currentTheme, customTheme, open, onClose, onCustomC
             <X size={20} />
           </button>
         </header>
+
+        <div className="theme-design-switch" aria-labelledby="theme-design-title">
+          <div className="theme-design-copy">
+            <span className="sheet-kicker"><Sparkles size={14} /> Интерфейс</span>
+            <strong id="theme-design-title">Новый дизайн (бета)</strong>
+            <small>Liquid Glass: плавающий хром, матовые группы списка. Цвета — ниже, как обычно.</small>
+          </div>
+          <button
+            type="button"
+            className={`setting-switch${surfaceDesign === "glass-ios" ? " active" : ""}`}
+            role="switch"
+            aria-checked={surfaceDesign === "glass-ios"}
+            aria-labelledby="theme-design-title"
+            onClick={toggleSurfaceDesign}
+          >
+            <span />
+          </button>
+        </div>
 
         <div className="theme-quick-controls">
           <div className="custom-mode" role="group" aria-label="Режим оформления">

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeApiPayload, fetchArchivedWorkerSnapshot, loadGroups, loadInstitutes, loadSchedule, normalizeCachedSchedule, normalizeGroupScheduleSnapshot, normalizeSchedule, parseLessonText, type ExamSessionDto, type ScheduleDayDto } from "./scheduleApi";
 import { LEGACY_PI124_GROUP } from "../features/groups/groupTypes";
+import { resetUniversityBundleCache } from "./staticData";
 
 const subgroupSlot = [
   "109-3, лб, Аджамиех С.М., Основы frontend разработки",
@@ -8,6 +9,8 @@ const subgroupSlot = [
 ].join("\n");
 
 afterEach(() => {
+  resetUniversityBundleCache();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -440,6 +443,7 @@ describe("schedule snapshot v2", () => {
     vi.stubEnv("PROD", true);
     vi.stubEnv("BASE_URL", "/vlsu-pi-124-schedule/");
     vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    vi.stubEnv("VITE_SCHEDULE_REMOTE_ON_MISS_ONLY", "true");
     const storage = new Map<string, string>();
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -459,6 +463,98 @@ describe("schedule snapshot v2", () => {
     expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(fetchMock).toHaveBeenCalledWith(`https://worker.example/app-api/schedule/${nrec}?discover=1`,
       expect.objectContaining({ credentials: "omit" }));
+  });
+
+  it("only reads the published package when asked to load a previously unvisited group offline", async () => {
+    vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    const staticSnapshot = {
+      schemaVersion: 3,
+      group: { nrec, name: "ПИ-124", instituteShortName: "ИИТЭ" },
+      semester: 5,
+      schedule: [{ type: "Lessons", name: "Вторник", z1: "109-3, лб, Teacher, Subject" }],
+      scheduleHash: "b".repeat(64),
+      capturedAt: "2026-10-01T12:00:00Z",
+      quality: { valid: true, scheduleEntries: 1, lessonDays: 1, examEntries: 0, warnings: [] }
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => String(input).endsWith("/university-schedule.json")
+      ? Response.json({ schemaVersion: 1, groups: { [nrec]: staticSnapshot } })
+      : new Response("Not found", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await loadSchedule(LEGACY_PI124_GROUP, false, { staticOnly: true })).source).toBe("static-snapshot");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls.every(([url]) => String(url).includes("/data/"))).toBe(true);
+  });
+
+  it("does not make remote or same-origin API calls when offline static data is missing", async () => {
+    vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => new Response("Not found", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(loadSchedule(LEGACY_PI124_GROUP, false, { staticOnly: true })).rejects.toThrow();
+    expect(fetchMock.mock.calls.every(([url]) => String(url).includes("/data/"))).toBe(true);
+  });
+
+  it("does not probe legacy API routes on Pages when the configured Worker returns no data", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("BASE_URL", "/lad-vlsu/");
+    vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    vi.stubEnv("VITE_SCHEDULE_REMOTE_ON_MISS_ONLY", "true");
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => new Response("Not found", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(loadSchedule(LEGACY_PI124_GROUP)).rejects.toThrow("No timetable");
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes("/data/"))).toEqual([
+      `https://worker.example/app-api/schedule/${nrec}?cached=1`,
+      `https://worker.example/app-api/schedule/${nrec}?discover=1`
+    ]);
+  });
+
+  it("opens a static snapshot with no extra network requests in Pages fallback-only mode", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("BASE_URL", "/lad-vlsu/");
+    vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    vi.stubEnv("VITE_SCHEDULE_REMOTE_ON_MISS_ONLY", "true");
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => Response.json({
+      schemaVersion: 3,
+      group: { nrec, name: "ПИ-124", instituteShortName: "ИИТЭ" },
+      semester: 5,
+      schedule: [{ type: "Lessons", name: "Вторник", z1: "109-3, лб, Teacher, Subject" }],
+      scheduleHash: "b".repeat(64),
+      capturedAt: "2026-10-01T12:00:00Z",
+      quality: { valid: true, scheduleEntries: 1, lessonDays: 1, examEntries: 0, warnings: [] }
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await loadSchedule(LEGACY_PI124_GROUP, true)).source).toBe("static-snapshot");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])("checks the Worker for an expired Pages copy and preserves an archive on failure (%s)", async (available) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("BASE_URL", "/lad-vlsu/");
+    vi.stubEnv("VITE_SCHEDULE_FALLBACK_URL", "https://worker.example");
+    vi.stubEnv("VITE_SCHEDULE_REMOTE_ON_MISS_ONLY", "true");
+    const staticArchive = {
+      schemaVersion: 3,
+      group: { nrec, name: "ПИ-124", instituteShortName: "ИИТЭ" },
+      semester: 5,
+      schedule: [{ type: "Lessons", name: "Вторник", z1: "109-3, лб, Teacher, Subject" }],
+      scheduleHash: "b".repeat(64),
+      capturedAt: "2026-10-01T12:00:00Z",
+      validFrom: "2026-09-01",
+      validThrough: "2026-10-02",
+      quality: { valid: true, scheduleEntries: 1, lessonDays: 1, examEntries: 0, warnings: [] }
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/data/schedule/")) return Response.json(staticArchive);
+      if (url.endsWith("?discover=1") && available) return Response.json(snapshot);
+      return new Response("Not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const state = await loadSchedule(LEGACY_PI124_GROUP);
+    expect(state.source).toBe(available ? "live" : "static-snapshot");
+    expect(state.validThrough).toBe(available ? "2026-12-31" : staticArchive.validThrough);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("does not call Worker when GitHub Pages build omits VITE_SCHEDULE_FALLBACK_URL", async () => {

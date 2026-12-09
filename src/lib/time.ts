@@ -1,11 +1,11 @@
 import type { LessonSlot, LessonVariant, WeekMode } from "../types";
-import { autumnTeachingWeekNumber, vlsuWeekModeForDate } from "./academicWeek";
+import { autumnTeachingWeekNumber, dateKeyFromDate, vlsuWeekModeForDate } from "./academicWeek";
 import { lessonAppliesToWeek, parseLessonText } from "./scheduleApi";
 import { appliesToTeachingWeek } from "./teachingWeeks";
 
 // Расчёт учебной недели живёт в academicWeek.ts, чтобы его могли использовать
 // и разбор расписания, и чтение статических снимков без цикла импортов.
-export { vlsuWeekModeForDate };
+export { dateKeyFromDate, vlsuWeekModeForDate };
 
 const DAY_NAME_TO_INDEX: Record<string, number> = {
   "Понедельник": 1,
@@ -33,13 +33,6 @@ export function currentDayIndex(date = new Date()) {
   return day === 0 ? 7 : day;
 }
 
-export function dateKeyFromDate(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 const RELATIVE_DAY_FORMATTER = new Intl.RelativeTimeFormat("ru-RU", { numeric: "auto" });
 
 export function relativeDayLabel(date: Date, today = new Date()) {
@@ -55,6 +48,14 @@ export function addDays(date: Date, days: number) {
   next.setHours(0, 0, 0, 0);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+/** Keep “today” aligned after resume when the student was still following the live calendar day. */
+export function anchoredScheduleDayAfterClock(selectedDate: Date, anchored: boolean, now: Date): Date | null {
+  if (!anchored) return null;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return dateKeyFromDate(selectedDate) === dateKeyFromDate(today) ? null : today;
 }
 
 export function dateForWeekDay(dayIndex: number, baseDate = new Date()) {

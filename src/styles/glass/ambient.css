@@ -1,0 +1,47 @@
+/* Фон под стеклом: спокойнее классики, лёгкий accent-mesh */
+
+:root[data-surface-ui="glass-ios"] .ambient-grid {
+  opacity: 0.36 !important;
+  animation-duration: 56s !important;
+}
+
+:root[data-surface-ui="glass-ios"] .ambient-grid::after {
+  opacity: 0.28 !important;
+}
+
+:root[data-surface-ui="glass-ios"] .light-sweep {
+  opacity: 0.42 !important;
+}
+
+:root[data-surface-ui="glass-ios"] .light-sweep::before {
+  opacity: 0.45;
+  height: 1.5px;
+}
+
+:root[data-surface-ui="glass-ios"] .phone-frame::before,
+:root[data-surface-ui="glass-ios"] .phone-frame::after {
+  opacity: 0.22 !important;
+  animation: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .motion-scene {
+  display: none;
+}
+
+:root[data-surface-ui="glass-ios"] .motion-scene,
+:root[data-surface-ui="glass-ios"] .motion-scene * {
+  animation: none !important;
+  will-change: auto !important;
+}
+
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .ambient-grid,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .light-sweep {
+  opacity: 0.2 !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-surface-ui="glass-ios"] .ambient-grid {
+    animation: none !important;
+  }
+}

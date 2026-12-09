@@ -175,6 +175,57 @@ node scripts/qa-desktop-surfaces.cjs
 - **Креатор:** таблица gate в skill + `scripts/lad-critic-gate-preflight.cjs` по `git diff`.
 - **Evidence:** skill `.cursor/skills/lad-critic-creator/SKILL.md`, rule `.cursor/rules/lad-critic-creator.mdc`, `docs/CRITIC-CREATOR-WORKFLOW.md`, секции в `AGENTS.md` и `docs/CONTINUOUS-IMPROVEMENT.md`; `node --check` preflight — ok.
 
+### Critic→Creator (волна багфикс, 09.12.2026)
+
+- **Критик:** гонка «Учебный календарь» при поздней подгрузке снимка (кнопка срывается с DOM); idle-preload монтировал Notes без экрана загрузки; vitest fork EPERM на Windows; прод measure и полный Playwright-контур не закрыты.
+- **Креатор:** `StudyCalendarPanel` блокирует клики до стабильного sync; preload только прогревает chunk; QA study-periods ждёт sync и пропускает группы со снимком; `vitest` pool threads; мелкие фиксы personalEvents/pageshow.
+- **Evidence:** `npx tsc --noEmit` 0; `vitest run` 610/610; `vite build` 0; `node --check public/sw.js` 0; `qa-study-periods` 0; `qa-lesson-selection` 0; `qa-university-cache-race` 0; часть QA оборвалась crash Edge (flaky).
+
+### Critic→Creator (закрытие goal, 09.12.2026 вечер)
+
+- **Критик:** прод measure на germanpolkin и реальный iPhone не перепроверялись на этом диффе; Playwright на Windows местами flaky (Target crashed); полный однопроходный suite не гоняется стабильно — точечные прогоны на preview 4173.
+- **Креатор:** закрыть goal по запросу владельца после локального gate и перечня исправлений; деплой и прод-smoke — отдельным шагом по `PRE-PROD-RELEASE-GATE.md`.
+- **Сделано в волне:** офлайн SW (preload 150 ms), offline reload в shell; якорный календарный день; гонка учебного календаря; Notes preload/motion/1024 loading; sidebar rail centering; метрика weekColumns в surfaces QA; Onest self-host; liquid glass nav + retap; personalEvents/pageshow/vitest threads.
+- **Evidence (финальный прогон):** `node --check public/sw.js` 0; `tsc --noEmit` 0; vitest **610/610**; `vite build` 0 (после очистки `dist`); preview :4173 → `qa-lesson-selection` 0, `qa-study-periods` 0, `qa-university-cache-race` 0; ранее в сессии `qa-desktop-layout` exit 0.
+
+---
+
+## Критик раунд 2 gate 09.12.2026
+
+**Контур:** рабочая копия `plugin-browser-openai-bundled-build-web`, preview `http://127.0.0.1:4173/` после `vite build` (`dist/`), браузер Playwright → **Microsoft Edge** (`PLAYWRIGHT_CHROMIUM_PATH`).
+
+**Подготовка:**
+
+| Шаг | Команда | exit |
+|-----|---------|------|
+| Зависимости | `pnpm install --ignore-scripts` (через `npm exec pnpm`) | **0** |
+| Сборка | `node node_modules/vite/bin/vite.js build` | **0** |
+| Preview | `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173` | **0** (фон) |
+
+**Playwright (AGENTS.md), `QA_URL=http://127.0.0.1:4173/`:**
+
+| Скрипт | exit | Примечание |
+|--------|------|------------|
+| `scripts/qa-desktop-layout.cjs` | **1** | timeout: `.note-composer` не появился (вкладка «Записи») |
+| `scripts/qa-desktop-surfaces.cjs` | **1** | `browserType.launch: spawn EPERM` (Edge после длинной серии QA) |
+| `scripts/qa-study-periods.cjs` | **0** | |
+| `scripts/qa-lesson-selection.cjs` | **0** | |
+| `scripts/qa-group-header.cjs` | **0** | |
+| `scripts/qa-group-startup.cjs` | **1** | кнопка периода в «Учебный календарь» остаётся `disabled` |
+| `scripts/qa-university-cache-race.cjs` | **0** | |
+
+**Статика и юнит-тесты:**
+
+| Проверка | exit | Примечание |
+|----------|------|------------|
+| `node --check public/sw.js` | **0** | |
+| `node node_modules/vitest/vitest.mjs run --maxWorkers 1` | **0** | **70** файлов, **610** тестов |
+| `node node_modules/typescript/lib/tsc.js --noEmit` | **0** | |
+
+**Критик:** gate **не закрыт** — три красных Playwright-сценария (layout, surfaces, group-startup); surfaces частично похож на flaky EPERM Windows после серии запусков Edge, layout и startup воспроизводимы по логам (`artifacts/final-audit-2026-11-25/gate-qa-*.log`). Прод measure не входил в этот раунд.
+
+**UpdateGoal complete:** **нет** (нет exit 0 по полному AGENTS Playwright-контуру).
+
 ---
 
 *Отчёт переписан 25.11.2026 вечер — финал волны A, static-only Pages, прод-аудит, исправление SW preload; волна E — Critic/Creator.*

@@ -1,0 +1,88 @@
+/* Glass-ios UX declutter: меньше дублей и декора, classic без изменений */
+
+/* Статус синка уже в week-chip (точка + title); вторая строка в topbar не нужна */
+:root[data-surface-ui="glass-ios"] .topbar .sync-line {
+  display: none;
+}
+
+/* Eyebrow «Расписание» дублирует заголовок «Неделя» */
+:root[data-surface-ui="glass-ios"] .week-primary-toolbar .week-toolbar-copy > span {
+  display: none;
+}
+
+/* Декоративный блик в hero настроек */
+:root[data-surface-ui="glass-ios"] .settings-hero::after {
+  display: none !important;
+}
+
+/* Марка группы: material вместо градиентного badge-monolith */
+:root[data-surface-ui="glass-ios"] .group-brand-mark {
+  background: color-mix(in srgb, var(--theme-control) 80%, transparent) !important;
+  border: 0.5px solid var(--glass-content-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Меньше конкурирующих теней на карточках недели */
+:root[data-surface-ui="glass-ios"] .day-block,
+:root[data-surface-ui="glass-ios"] .week-map {
+  box-shadow: var(--lg-material-elev-1) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .week-map-day:hover,
+:root[data-surface-ui="glass-ios"] .week-rhythm-day:hover {
+  transform: none;
+}
+
+@media (max-width: 559px) {
+  :root[data-surface-ui="glass-ios"] .week-chip .week-chip-health {
+    margin-inline-end: 0;
+  }
+
+  :root[data-surface-ui="glass-ios"] .week-chip > svg {
+    display: none;
+  }
+
+  :root[data-surface-ui="glass-ios"] .desktop-command-trigger {
+    display: none;
+  }
+
+  :root[data-surface-ui="glass-ios"] .week-map-disclosure > summary > svg:first-of-type {
+    display: none;
+  }
+
+  :root[data-surface-ui="glass-ios"] .today-day-summary .segment-card::before {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 1279px) {
+  :root[data-surface-ui="glass-ios"] .desktop-command-trigger span,
+  :root[data-surface-ui="glass-ios"] .desktop-command-trigger kbd {
+    display: none;
+  }
+}
+
+/* Свежесть: один баннер, без лишней рамки вокруг иконки */
+:root[data-surface-ui="glass-ios"] .freshness-banner svg {
+  opacity: 0.88;
+  flex-shrink: 0;
+}
+
+:root[data-surface-ui="glass-ios"] .freshness-banner strong + small {
+  display: block;
+  margin-top: 2px;
+  opacity: 0.92;
+}
+
+/* Command palette: меньше шума в подсказках */
+:root[data-surface-ui="glass-ios"] .desktop-command-results [role="option"] kbd {
+  opacity: 0.55;
+  font-weight: var(--lg-weight-medium, 500);
+}
+
+/* Записи: заголовок секции без кричащего caps */
+:root[data-surface-ui="glass-ios"] .notes-list > header {
+  text-transform: none;
+  letter-spacing: var(--lg-tracking-body, normal);
+  font-weight: var(--lg-weight-semibold);
+}

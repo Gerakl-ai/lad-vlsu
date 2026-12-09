@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { findNextStudyDay, relativeDayLabel, selectDayLessons, selectedWeekModeForDate, vlsuWeekModeForDate, weekModeForDate, weekModeFromSnapshot } from "./time";
+import { anchoredScheduleDayAfterClock, dateKeyFromDate, findNextStudyDay, relativeDayLabel, selectDayLessons, selectedWeekModeForDate, vlsuWeekModeForDate, weekModeForDate, weekModeFromSnapshot } from "./time";
 import { autumnTeachingWeekNumber } from "./academicWeek";
 import { parseLessonText } from "./scheduleApi";
 import type { LessonSlot } from "../types";
+
+describe("anchoredScheduleDayAfterClock", () => {
+  it("rolls forward only while anchored to the live day", () => {
+    const yesterday = new Date("2026-10-08T23:30:00+03:00");
+    yesterday.setHours(0, 0, 0, 0);
+    const todayMorning = new Date("2026-10-09T08:00:00+03:00");
+    expect(dateKeyFromDate(anchoredScheduleDayAfterClock(yesterday, true, todayMorning)!)).toBe("2026-10-09");
+    expect(anchoredScheduleDayAfterClock(yesterday, false, todayMorning)).toBeNull();
+    const today = new Date("2026-10-09T00:00:00+03:00");
+    expect(anchoredScheduleDayAfterClock(today, true, todayMorning)).toBeNull();
+  });
+});
 
 describe("relativeDayLabel", () => {
   it.each([

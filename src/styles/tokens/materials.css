@@ -1,0 +1,44 @@
+:root[data-surface-ui="glass-ios"] {
+  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 82%, transparent);
+  --lg-material-stroke: rgba(var(--accent-soft-rgb), 0.12);
+  --lg-separator: rgba(var(--accent-soft-rgb), 0.1);
+  --lg-material-elev-1:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.12);
+  --lg-material-elev-2:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.1);
+
+  --glass-content-fill: var(--lg-material-fill);
+  --glass-content-border: var(--lg-material-stroke);
+  --glass-separator: var(--lg-separator);
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] {
+  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 86%, rgba(255, 255, 255, 0.42));
+  --lg-material-stroke: rgba(0, 0, 0, 0.07);
+  --lg-separator: rgba(0, 0, 0, 0.09);
+  --lg-material-elev-1:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 8px 22px rgba(16, 24, 40, 0.08);
+  --lg-material-elev-2:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 4px 14px rgba(16, 24, 40, 0.06);
+}
+
+:root[data-surface-ui="glass-ios"][data-theme="ember"][data-theme-mode="light"] {
+  --lg-material-fill: color-mix(in srgb, var(--theme-panel-solid) 92%, rgba(255, 250, 246, 0.4));
+  --lg-separator: rgba(80, 48, 32, 0.1);
+}
+
+/* Material surface helper */
+:root[data-surface-ui="glass-ios"] .lg-material {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: var(--lg-radius-group);
+  border: 0.5px solid var(--lg-material-stroke);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 22%),
+    var(--lg-material-fill);
+  box-shadow: var(--lg-material-elev-1);
+}

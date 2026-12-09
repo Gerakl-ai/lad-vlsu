@@ -10,6 +10,7 @@ import {
   THEMES,
   THEME_STORAGE_KEY
 } from "./theme";
+import { SURFACE_DESIGN_STORAGE_KEY } from "../../surface/glassSurface";
 
 describe("theme definitions", () => {
   it("keeps theme ids unique", () => {
@@ -25,7 +26,7 @@ describe("theme definitions", () => {
     expect(initialTheme?.themeColor).toBe(initialTheme?.colors[0]);
   });
 
-  it("keeps the warm light and user-matched dark presets as the first two choices", () => {
+  it("keeps the warm light preset first and obsidian as the reference dark preset", () => {
     expect(THEMES[0]).toMatchObject({ id: "ember", isLight: true });
     expect(THEMES[1].id).toBe("obsidian");
     expect(THEMES[1].isLight).toBeFalsy();
@@ -60,6 +61,28 @@ describe("theme definitions", () => {
       const personalized = { ...previous, surface: "#172033" };
       values.set(CUSTOM_THEME_STORAGE_KEY, JSON.stringify(personalized));
       expect(readCustomTheme()).toEqual(personalized);
+    } finally {
+      if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+
+  it("migrates the legacy NEW theme preset to midnight without enabling glass design", () => {
+    const originalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const values = new Map<string, string>([
+      [THEME_STORAGE_KEY, "new"],
+      [THEME_SCHEMA_VERSION_KEY, THEME_SCHEMA_VERSION]
+    ]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); }
+    } as unknown as Storage;
+
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+    try {
+      expect(readTheme()).toBe("midnight");
+      expect(values.get(THEME_STORAGE_KEY)).toBe("midnight");
+      expect(values.get(SURFACE_DESIGN_STORAGE_KEY)).toBeUndefined();
     } finally {
       if (originalStorage) Object.defineProperty(globalThis, "localStorage", originalStorage);
       else Reflect.deleteProperty(globalThis, "localStorage");

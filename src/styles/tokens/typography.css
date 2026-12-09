@@ -1,0 +1,45 @@
+/* Apple HIG Dynamic Type–inspired scale (SF Pro Text / Display metrics) */
+
+:root[data-surface-ui="glass-ios"] {
+  --lg-font-large-title: clamp(32px, 5vw, 34px);
+  --lg-font-title-1: clamp(26px, 4.2vw, 28px);
+  --lg-font-title-2: clamp(20px, 3.4vw, 22px);
+  --lg-font-title-3: 20px;
+  --lg-font-headline: 17px;
+  --lg-font-body: 17px;
+  --lg-font-callout: 16px;
+  --lg-font-subhead: 15px;
+  --lg-font-footnote: 13px;
+  --lg-font-caption-1: 12px;
+  --lg-font-caption-2: 11px;
+
+  --lg-leading-tight: 1.12;
+  --lg-leading-title: 1.18;
+  --lg-leading-body: 1.35;
+  --lg-leading-caption: 1.25;
+
+  --lg-tracking-tight: -0.026em;
+  --lg-tracking-title: -0.018em;
+  --lg-tracking-body: -0.011em;
+  --lg-tracking-caps: 0.06em;
+
+  --lg-weight-regular: 400;
+  --lg-weight-medium: 500;
+  --lg-weight-semibold: 600;
+  --lg-weight-bold: 700;
+
+  --lg-font-sans: var(--font-sans);
+
+  font-family: var(--lg-font-sans);
+  font-feature-settings: var(--font-features);
+  letter-spacing: var(--lg-tracking-body);
+}
+
+@media (max-width: 768px) {
+  :root[data-surface-ui="glass-ios"] {
+    --lg-font-body: 17px;
+    --lg-font-footnote: 13.5px;
+    --lg-font-caption-1: 12.5px;
+    --lg-leading-body: 1.38;
+  }
+}

@@ -1,0 +1,5 @@
+/* Точка входа стилей: classic monolith + общие примитивы */
+
+@import "./tokens/fonts.css";
+@import "../styles.css";
+@import "./tokens/primitives.css";

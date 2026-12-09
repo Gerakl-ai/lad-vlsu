@@ -13,6 +13,7 @@ const KEY = "lad.personal-events.v1";
 const CHANGED = "lad-personal-events-changed";
 let rawSnapshot: string | null | undefined;
 let snapshot: PersonalEvent[] = [];
+let snapshotComplete = true;
 
 export function validPersonalEvent(value: unknown): value is PersonalEvent {
   if (!value || typeof value !== "object") return false;
@@ -23,21 +24,34 @@ export function validPersonalEvent(value: unknown): value is PersonalEvent {
     && Number.isFinite(Date.parse(event.start)) && Date.parse(event.end) > Date.parse(event.start);
 }
 
-export function readPersonalEvents(): PersonalEvent[] {
+export function readPersonalEventsWithStatus(): { events: PersonalEvent[]; complete: boolean } {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw !== rawSnapshot) {
       const parsed: unknown = raw ? JSON.parse(raw) : [];
       snapshot = Array.isArray(parsed) ? parsed.filter(validPersonalEvent) : [];
+      snapshotComplete = Array.isArray(parsed) && parsed.length === snapshot.length;
       rawSnapshot = raw;
     }
-  } catch { /* Keep the last readable in-memory snapshot. */ }
-  return snapshot;
+    return { events: snapshot, complete: snapshotComplete };
+  } catch {
+    return { events: snapshot, complete: false };
+  }
+}
+
+export function readPersonalEvents(): PersonalEvent[] {
+  return readPersonalEventsWithStatus().events;
 }
 
 function write(events: PersonalEvent[]) {
-  // Do not report success or replace the UI snapshot when persistence fails.
-  localStorage.setItem(KEY, JSON.stringify(events));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(events));
+  } catch {
+    return;
+  }
+  rawSnapshot = JSON.stringify(events);
+  snapshot = events;
+  snapshotComplete = true;
   window.dispatchEvent(new Event(CHANGED));
 }
 

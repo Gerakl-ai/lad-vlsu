@@ -35,7 +35,7 @@
   --motion-base: 260ms;
   --motion-slow: 460ms;
   --motion-ease: cubic-bezier(.2, .78, .18, 1);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -1798,6 +1798,8 @@ select,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 4px;
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .segment-card button,
@@ -1820,7 +1822,7 @@ select,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 6px;
+  border-radius: 12px;
   font-weight: 900;
 }
 
@@ -4200,15 +4202,21 @@ button.day-title > svg {
   left: calc(max(10px, var(--safe-left)) + 2px);
   width: calc((100% - max(10px, var(--safe-left)) - max(10px, var(--safe-right)) - 6px) / 4 - 4px);
   height: calc(var(--nav-bar-height) - 6px);
-  border: 1px solid rgba(var(--accent-rgb), .38);
+  border: 1px solid color-mix(in srgb, rgba(var(--accent-rgb), 0.52) 72%, rgba(255, 255, 255, 0.42));
   border-radius: 23px;
   background:
-    linear-gradient(145deg, rgba(var(--accent-rgb), .2), rgba(var(--accent-soft-rgb), .07)),
-    color-mix(in srgb, var(--theme-control-active) 84%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 9px 24px rgba(var(--accent-rgb), .13);
+    linear-gradient(152deg, rgba(255, 255, 255, 0.16) 0%, transparent 40%),
+    linear-gradient(145deg, rgba(var(--accent-rgb), .22), rgba(var(--accent-soft-rgb), .08)),
+    color-mix(in srgb, var(--theme-control-active) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 9px 24px rgba(var(--accent-rgb), .13);
+  -webkit-backdrop-filter: blur(14px) saturate(1.22);
+  backdrop-filter: blur(14px) saturate(1.22);
   transform: translate3d(0,0,0);
-  transition: transform .42s cubic-bezier(.2,.86,.24,1), border-color .24s ease;
-  will-change: transform;
+  transition: transform .42s cubic-bezier(.2,.86,.24,1), border-color .24s ease, filter .24s ease;
+  will-change: transform, filter;
   pointer-events: none;
   animation: nav-capsule-glow 4.2s ease-in-out infinite;
   overflow: hidden;
@@ -4244,6 +4252,8 @@ button.day-title > svg {
   color: #a8b3c3;
   border: 0;
   background: transparent;
+  border-radius: var(--nav-tile-radius, 22px);
+  overflow: hidden;
   font-size: 10.5px;
   font-weight: 900;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
@@ -4254,6 +4264,28 @@ button.day-title > svg {
 
 .bottom-nav button:active {
   transform: none;
+}
+
+.bottom-nav.nav-retap .nav-selection {
+  animation: nav-retap-pill .46s cubic-bezier(.18, 1.15, .32, 1);
+}
+
+.bottom-nav.nav-retap button.active .nav-icon {
+  animation: nav-retap-icon .42s cubic-bezier(.18, 1.2, .3, 1);
+}
+
+.bottom-nav.nav-retap button.active::before {
+  animation: nav-retap-rail .44s cubic-bezier(.2, .9, .28, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bottom-nav button:not(.active):hover {
+    color: color-mix(in srgb, var(--cyan) 68%, #c5d0df);
+  }
+
+  .bottom-nav button:not(.active):hover .nav-icon {
+    transform: scale(1.04);
+  }
 }
 
 .bottom-nav button.active {
@@ -4535,6 +4567,24 @@ button.day-title > svg {
   0% { opacity: 0; transform: translate3d(-92%,0,0); }
   34% { opacity: .7; }
   100% { opacity: 0; transform: translate3d(92%,0,0); }
+}
+
+@keyframes nav-retap-pill {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  40% { filter: brightness(1.16) saturate(1.1); }
+  68% { filter: brightness(1.05) saturate(1.02); }
+}
+
+@keyframes nav-retap-icon {
+  0%, 100% { transform: translateY(-1px) scale(1.08); }
+  34% { transform: translateY(0) scale(0.9); }
+  62% { transform: translateY(-2px) scale(1.12); }
+}
+
+@keyframes nav-retap-rail {
+  0%, 100% { filter: brightness(1); transform: translateY(0) scale(1); }
+  42% { filter: brightness(1.12); transform: translateY(0) scale(0.96); }
+  70% { transform: translateY(-1px) scale(1.02); }
 }
 
 @keyframes row-in {
@@ -5725,11 +5775,11 @@ button.day-title > svg {
     animation: none;
   }
 
-  .week-chip,
-  .banner,
-  .hero-sigil,
-  .status-pill,
-  .bottom-nav {
+  :root:not([data-surface-ui="glass-ios"]) .week-chip,
+  :root:not([data-surface-ui="glass-ios"]) .banner,
+  :root:not([data-surface-ui="glass-ios"]) .hero-sigil,
+  :root:not([data-surface-ui="glass-ios"]) .status-pill,
+  :root:not([data-surface-ui="glass-ios"]) .bottom-nav {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -5738,6 +5788,16 @@ button.day-title > svg {
   .bottom-nav button.active .nav-icon,
   .data-route {
     will-change: auto;
+  }
+
+  .bottom-nav.nav-retap .nav-selection,
+  .bottom-nav.nav-retap button.active .nav-icon,
+  .bottom-nav.nav-retap button.active::before {
+    animation: none !important;
+  }
+
+  .bottom-nav button:not(.active):hover .nav-icon {
+    transform: none;
   }
 
   .motion-particles i {
@@ -6337,6 +6397,7 @@ button.day-title > svg {
     min-height: 48px;
     display: flex;
     flex-direction: row;
+    align-items: center;
     justify-content: flex-start;
     gap: 12px;
     padding: 0 14px;
@@ -6386,15 +6447,31 @@ button.day-title > svg {
   }
 
   .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav { padding-inline: 10px; }
-  .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav button { justify-content: center; padding-inline: 0; }
+  .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav button {
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    padding-inline: 0;
+  }
   .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav .nav-label {
+    position: absolute;
+    flex: 0 0 0;
+    width: 0;
     max-width: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
     opacity: 0;
     transform: translateX(-7px);
     visibility: hidden;
+    overflow: hidden;
+    pointer-events: none;
     transition: max-width .32s cubic-bezier(.22,1,.36,1), opacity .14s ease, transform .24s cubic-bezier(.22,1,.36,1), visibility 0s linear .28s;
   }
-  .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav .nav-icon { flex: 0 0 26px; }
+  .phone-frame[data-sidebar-collapsed="true"] > .bottom-nav .nav-icon {
+    flex: 0 0 26px;
+    margin-inline: auto;
+  }
 }
 
 @media (min-width: 960px) and (max-width: 1279px) and (min-height: 600px) {

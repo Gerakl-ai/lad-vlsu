@@ -1,0 +1,155 @@
+/* Глушим классический blur/gradient stack монолита при glass-ios */
+
+:root[data-surface-ui="glass-ios"] .next-card,
+:root[data-surface-ui="glass-ios"] .focus-note-card,
+:root[data-surface-ui="glass-ios"] .segment-card,
+:root[data-surface-ui="glass-ios"] .timeline-card,
+:root[data-surface-ui="glass-ios"] .week-toolbar,
+:root[data-surface-ui="glass-ios"] .week-map,
+:root[data-surface-ui="glass-ios"] .settings-hero,
+:root[data-surface-ui="glass-ios"] .settings-panel,
+:root[data-surface-ui="glass-ios"] .day-block,
+:root[data-surface-ui="glass-ios"] .empty-state,
+:root[data-surface-ui="glass-ios"] .hero-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0.5px solid var(--glass-content-border) !important;
+  border-radius: var(--lg-radius-group) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 24%),
+    var(--glass-content-fill) !important;
+  box-shadow: var(--lg-material-elev-1) !important;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .next-card,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .focus-note-card,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .segment-card,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .timeline-card,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .week-toolbar,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .week-map,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .settings-hero,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .settings-panel,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .day-block,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .empty-state,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .hero-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 28%, transparent 46%),
+    var(--glass-content-fill) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .hero-card {
+  border-radius: calc(var(--lg-radius-group) + 8px) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .hero-card.mode-next,
+:root[data-surface-ui="glass-ios"] .hero-card.mode-free,
+:root[data-surface-ui="glass-ios"] .hero-card.completed-day {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 28%),
+    color-mix(in srgb, var(--glass-content-fill) 92%, transparent) !important;
+  border-color: var(--glass-content-border) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .hero-card::before,
+:root[data-surface-ui="glass-ios"] .hero-card::after {
+  display: none !important;
+  animation: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .timeline-card::before {
+  animation: none !important;
+  width: 2px !important;
+  box-shadow: none !important;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--accent-rgb), 0.45),
+    rgba(var(--accent-soft-rgb), 0.22) 55%,
+    var(--glass-separator)
+  ) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .timeline-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .banner,
+:root[data-surface-ui="glass-ios"] .freshness-banner {
+  border-radius: var(--lg-radius-group);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--glass-content-fill) 88%, transparent);
+  border-color: var(--glass-content-border);
+  font-weight: var(--lg-weight-semibold, 600);
+}
+
+:root[data-surface-ui="glass-ios"] .freshness-banner {
+  border-width: 0.5px;
+}
+
+:root[data-surface-ui="glass-ios"] .freshness-banner strong {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .freshness-banner small {
+  font-size: var(--lg-font-caption-1);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .subgroup-picker {
+  padding: 4px;
+  gap: 4px;
+  border-radius: calc(var(--lg-radius-group) + 4px);
+  border: 0.5px solid var(--glass-content-border);
+  background: color-mix(in srgb, var(--theme-control) 48%, transparent);
+}
+
+:root[data-surface-ui="glass-ios"] .subgroup-picker button {
+  border-radius: var(--lg-radius-group-inset);
+  border: 0.5px solid transparent;
+  background: transparent;
+  font-weight: var(--lg-weight-semibold);
+  min-height: 32px;
+}
+
+:root[data-surface-ui="glass-ios"] .subgroup-picker button.active {
+  border-color: var(--glass-content-border);
+  background: color-mix(in srgb, var(--theme-control) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-navigator {
+  padding: 4px;
+  border-radius: calc(var(--lg-radius-group) + 6px);
+  border: 0.5px solid var(--glass-content-border);
+  background: color-mix(in srgb, var(--theme-control) 42%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch {
+  border-radius: calc(var(--lg-radius-group) + 4px);
+  background: color-mix(in srgb, var(--theme-control) 55%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch::after {
+  display: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-tile {
+  border-radius: var(--lg-radius-group-inset);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch > svg {
+  filter: none;
+}
+
+:root[data-surface-ui="glass-ios"] .primary-action,
+:root[data-surface-ui="glass-ios"] .personal-events-launch {
+  border-radius: var(--lg-radius-group) !important;
+  border-color: var(--glass-content-border) !important;
+  background: color-mix(in srgb, var(--theme-control) 68%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}

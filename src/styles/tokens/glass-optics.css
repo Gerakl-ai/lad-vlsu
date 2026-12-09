@@ -1,0 +1,123 @@
+/* Liquid Glass optics — только при data-surface-ui="glass-ios" */
+
+:root[data-surface-ui="glass-ios"] {
+  --lg-blur-frost: 10px;
+  --lg-blur-chrome: 28px;
+  --lg-saturate: 1.48;
+  --lg-tint: 0.38;
+  --lg-tint-strong: 0.52;
+  --lg-rim: 0.62;
+  --lg-specular-top: rgba(255, 255, 255, 0.46);
+  --lg-specular-mid: rgba(255, 255, 255, 0.1);
+  --lg-frost-veil: rgba(255, 255, 255, 0.07);
+  --lg-solid-bg: var(--theme-panel-solid);
+  --lg-solid-text: var(--text);
+  --lg-shadow-float:
+    0 20px 52px rgba(0, 0, 0, 0.34),
+    0 4px 12px rgba(0, 0, 0, 0.16);
+  --lg-radius-dock: 30px;
+  --lg-radius-dock-inner: 24px;
+  --lg-radius-capsule: 24px;
+  --lg-radius-chrome: 26px;
+  --lg-radius-group: 14px;
+  --lg-radius-group-inset: 12px;
+  --lg-radius-sheet: 22px;
+
+  /* aliases (legacy эксперимент) */
+  --glass-blur-frost: var(--lg-blur-frost);
+  --glass-blur-chrome: var(--lg-blur-chrome);
+  --glass-saturate: var(--lg-saturate);
+  --glass-tint: var(--lg-tint);
+  --glass-tint-strong: var(--lg-tint-strong);
+  --glass-rim: var(--lg-rim);
+  --glass-solid-bg: var(--lg-solid-bg);
+  --glass-solid-text: var(--lg-solid-text);
+  --glass-radius-chrome: var(--lg-radius-chrome);
+  --glass-radius-card: var(--lg-radius-group);
+  --glass-radius-sheet: var(--lg-radius-sheet);
+  --glass-easing-spring: var(--lg-ease-spring);
+
+  --lg-chrome-tint-base: color-mix(in srgb, var(--theme-panel-solid) calc(var(--lg-tint) * 100%), transparent);
+  --lg-chrome-tint-strong: color-mix(in srgb, var(--theme-panel-solid) calc(var(--lg-tint-strong) * 100%), transparent);
+
+  --glass-fill:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      var(--lg-frost-veil) 12%,
+      transparent 36%
+    ),
+    var(--lg-chrome-tint-base);
+  --glass-fill-strong:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      var(--lg-frost-veil) 14%,
+      transparent 40%
+    ),
+    var(--lg-chrome-tint-strong);
+  --glass-stroke: rgba(255, 255, 255, calc(var(--lg-rim) * 0.68));
+  --glass-stroke-dark: rgba(0, 0, 0, 0.12);
+  --glass-shadow: var(--lg-shadow-float);
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] {
+  --lg-blur-chrome: 26px;
+  --lg-saturate: 1.55;
+  --lg-tint: 0.5;
+  --lg-tint-strong: 0.64;
+  --lg-rim: 0.78;
+  --lg-specular-top: rgba(255, 255, 255, 0.92);
+  --lg-frost-veil: rgba(255, 255, 255, 0.38);
+  --lg-shadow-float:
+    0 16px 44px rgba(16, 24, 40, 0.12),
+    0 2px 8px rgba(16, 24, 40, 0.07);
+  --glass-stroke: rgba(255, 255, 255, 0.82);
+  --glass-stroke-dark: rgba(0, 0, 0, 0.07);
+  --glass-shadow: var(--lg-shadow-float);
+
+  --glass-fill:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.28) 16%,
+      transparent 42%
+    ),
+    var(--lg-chrome-tint-base);
+  --glass-fill-strong:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.2) 18%,
+      transparent 44%
+    ),
+    var(--lg-chrome-tint-strong);
+}
+
+:root[data-surface-ui="glass-ios"][data-theme="obsidian"],
+:root[data-surface-ui="glass-ios"][data-theme="midnight"],
+:root[data-surface-ui="glass-ios"][data-theme="signal"] {
+  --lg-blur-chrome: 30px;
+  --lg-tint: 0.36;
+  --lg-tint-strong: 0.5;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme="porcelain"],
+:root[data-surface-ui="glass-ios"][data-theme="glacier"] {
+  --lg-blur-chrome: 24px;
+  --lg-tint: 0.58;
+  --lg-tint-strong: 0.72;
+  --lg-saturate: 1.62;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme="ember"] {
+  --lg-blur-chrome: 24px;
+  --lg-tint: 0.54;
+  --lg-tint-strong: 0.68;
+  --lg-saturate: 1.6;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme="ember"][data-theme-mode="light"] {
+  --lg-chrome-tint-base: color-mix(in srgb, var(--theme-panel-solid) 58%, rgba(255, 248, 242, 0.55));
+  --lg-chrome-tint-strong: color-mix(in srgb, var(--theme-panel-solid) 68%, rgba(255, 245, 238, 0.62));
+}

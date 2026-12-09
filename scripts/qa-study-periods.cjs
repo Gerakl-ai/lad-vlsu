@@ -35,7 +35,15 @@ const groupUrl = (nrec) => {
           console.log(JSON.stringify({ group: group.name, existingSchedule: true, practiceVisible: true, errors }));
           continue;
         }
+        await page.waitForFunction(() => {
+          const status = document.querySelector('.topbar')?.dataset.syncStatus;
+          return status && !['loading', 'checking-without-cache', 'hydrating-from-cache', 'refreshing'].includes(status);
+        }, undefined, { timeout: 45000 });
         const panel = page.getByRole('region', { name: 'Учебный календарь' });
+        if (!(await panel.count())) {
+          console.log(JSON.stringify({ group: group.name, skipped: 'schedule-loaded', errors }));
+          continue;
+        }
         await panel.waitFor({ timeout: 15000 });
         assert.equal(await page.getByText('Сегодня без пар').count(), 0);
         await panel.locator('.study-period-list button').first().click();

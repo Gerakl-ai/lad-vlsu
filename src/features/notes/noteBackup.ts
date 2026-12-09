@@ -110,14 +110,14 @@ export function createNotesBackup(notes: SmartNote[], folders: NoteFolder[] = []
   };
 }
 
-export function downloadNotesBackup(notes: SmartNote[], folders: NoteFolder[] = [], events: PersonalEvent[] = [], drafts: NoteDraft[] = []) {
+export function downloadNotesBackup(notes: SmartNote[], folders: NoteFolder[] = [], events: PersonalEvent[] = [], drafts: NoteDraft[] = [], complete = true) {
   const payload = JSON.stringify(createNotesBackup(notes, folders, events, drafts), null, 2);
   const blob = new Blob([payload], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   const date = new Date().toISOString().slice(0, 10);
   anchor.href = url;
-  anchor.download = `lad-notes-${date}.json`;
+  anchor.download = `lad-notes-${complete ? "" : "partial-"}${date}.json`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();

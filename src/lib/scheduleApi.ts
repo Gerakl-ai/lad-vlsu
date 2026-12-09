@@ -3,7 +3,7 @@ import { writeGroupScheduleCache } from "../features/groups/groupStorage";
 import { preferNewerSchedule } from "./freshness";
 import { alignSubgroupOrder, correctVerifiedSubgroups } from "./subgroup";
 import { withEstimatedSemesterPeriod } from "./schedulePeriod";
-import { vlsuWeekTypeForDate } from "./academicWeek";
+import { dateKeyFromDate, vlsuWeekTypeForDate } from "./academicWeek";
 import { isDatedLesson, type DatedLessonDto } from "./datedLesson";
 import {
   catalogGroups,
@@ -700,41 +700,46 @@ function normalizeScheduleDays(days: unknown[]) {
   return normalizeSchedule(days as Array<ScheduleDayDto | ExamSessionDto>);
 }
 
-export async function loadSchedule(group: GroupProfile, hasDeviceSnapshot = false): Promise<ScheduleState> {
+export async function loadSchedule(group: GroupProfile, hasDeviceSnapshot = false, { staticOnly = false } = {}): Promise<ScheduleState> {
+  const remoteOnMissOnly = import.meta.env.VITE_SCHEDULE_REMOTE_ON_MISS_ONLY === "true";
+  let staticState: ScheduleState | null = null;
   try {
-    const staticState = await loadStaticSchedule(group);
-    if (hasDeviceSnapshot && hasRemoteScheduleFallback()) {
-      try {
-        const archived = await fetchArchivedWorkerSnapshot(group.nrec);
-        const preferred = alignSubgroupOrder(preferNewerSchedule(staticState, archived), staticState);
-        writeGroupScheduleCache(preferred);
-        return preferred;
-      } catch {
-        // The static schedule remains available when the Worker is unavailable.
-      }
+    staticState = await loadStaticSchedule(group);
+  } catch (error) {
+    if (staticOnly) throw error;
+  }
+
+  const today = dateKeyFromDate();
+  const expired = (state: ScheduleState) => Boolean(state.validThrough && state.validThrough < today);
+  const remoteEnabled = !staticOnly && hasRemoteScheduleFallback();
+  if (remoteEnabled && (!staticState || (remoteOnMissOnly ? expired(staticState) : hasDeviceSnapshot))) {
+    let archived: ScheduleState | null = null;
+    let discover = false;
+    try {
+      archived = await fetchArchivedWorkerSnapshot(group.nrec);
+      discover = remoteOnMissOnly && expired(archived);
+    } catch (error) {
+      discover = (!staticState || remoteOnMissOnly) && error instanceof ApiResponseError && error.status === 404;
     }
+    if (discover) {
+      try {
+        const discovered = await fetchArchivedWorkerSnapshot(group.nrec, undefined, true);
+        archived = preferNewerSchedule(archived, discovered);
+      } catch { /* A previous snapshot can still be shown on its own dates. */ }
+    }
+    if (archived) {
+      const preferred = staticState ? alignSubgroupOrder(preferNewerSchedule(staticState, archived), staticState) : archived;
+      writeGroupScheduleCache(preferred);
+      return preferred;
+    }
+  }
+
+  if (staticState) {
     writeGroupScheduleCache(staticState);
     return staticState;
-  } catch {
-    if (hasRemoteScheduleFallback()) {
-      try {
-        const archived = await fetchArchivedWorkerSnapshot(group.nrec);
-        writeGroupScheduleCache(archived);
-        return archived;
-      } catch (archiveError) {
-        if (archiveError instanceof ApiResponseError && archiveError.status === 404) {
-          try {
-            const discovered = await fetchArchivedWorkerSnapshot(group.nrec, undefined, true);
-            writeGroupScheduleCache(discovered);
-            return discovered;
-          } catch {
-            // Continue to the remaining sources when the Worker cannot discover this group.
-          }
-        }
-      }
-    }
-    // Снимка для этой группы ещё нет — пробуем прежние источники.
   }
+
+  if (remoteOnMissOnly) throw new Error("No timetable returned by the configured fallback");
 
   const canTryLiveEndpoints = !isPagesSubpathDeploy() || hasRemoteScheduleFallback();
   if (import.meta.env.PROD && canTryLiveEndpoints) {

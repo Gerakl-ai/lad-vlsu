@@ -6,9 +6,10 @@ import { applyTheme, readTheme } from "./features/themes/theme";
 import { assetUrl } from "./lib/assetUrl";
 import { manageAppUpdates } from "./lib/appUpdate";
 import { hasConstrainedFramePacing, shouldUseLiteVisuals } from "./lib/visualQuality";
-import "./styles.css";
+import "./styles/index.css";
 import "./theme.css";
 import "./features/notes/notes.css";
+import "./styles/glass/index.css";
 
 type ViewportOrientation = "portrait" | "landscape";
 
@@ -23,8 +24,9 @@ function viewportOrientation(): ViewportOrientation {
 }
 
 function commitAppViewportHeight() {
+  const root = document.documentElement;
   const visualViewport = window.visualViewport;
-  const visualHeight = Math.round(visualViewport?.height || window.innerHeight || document.documentElement.clientHeight);
+  const visualHeight = Math.round(visualViewport?.height || window.innerHeight || root.clientHeight);
   const orientation = viewportOrientation();
   const stableHeight = stableViewportHeights[orientation];
   const activeElement = document.activeElement;
@@ -37,25 +39,23 @@ function commitAppViewportHeight() {
 
   keyboardOpen = nextKeyboardOpen;
   if (!keyboardOpen && visualHeight > 0) stableViewportHeights[orientation] = visualHeight;
-  // Пока клавиатура закрыта, высоту задаёт CSS (100dvh) — это полный экран.
-  // Раньше сюда всегда писалась высота видимой области, а она в установленном
-  // приложении на iPhone не включает полосу домашнего индикатора: оболочка
-  // заканчивалась выше неё, и под нижней панелью оставалась пустая полоса.
-  if (keyboardOpen && stableHeight > 0) {
-    document.documentElement.style.setProperty("--app-viewport-height", `${stableHeight}px`);
+  // В iOS PWA высота оболочки задана в index.html. Замеры нужны редактору
+  // и другим окнам, которые должны помещаться над клавиатурой.
+  if (keyboardOpen && stableHeight > 0 && !root.hasAttribute("data-ios-standalone")) {
+    root.style.setProperty("--app-viewport-height", `${stableHeight}px`);
   } else {
-    document.documentElement.style.removeProperty("--app-viewport-height");
+    root.style.removeProperty("--app-viewport-height");
   }
   if (Math.abs(visualHeight - appliedVisualHeight) > 1) {
     appliedVisualHeight = visualHeight;
-    document.documentElement.style.setProperty("--visual-viewport-height", `${visualHeight}px`);
+    root.style.setProperty("--visual-viewport-height", `${visualHeight}px`);
   }
   const visualOffset = Math.max(0, Math.round(visualViewport?.offsetTop ?? 0));
   if (Math.abs(visualOffset - appliedVisualOffset) > 1) {
     appliedVisualOffset = visualOffset;
-    document.documentElement.style.setProperty("--visual-viewport-offset-top", `${visualOffset}px`);
+    root.style.setProperty("--visual-viewport-offset-top", `${visualOffset}px`);
   }
-  document.documentElement.dataset.keyboard = keyboardOpen ? "open" : "closed";
+  root.dataset.keyboard = keyboardOpen ? "open" : "closed";
 }
 
 function syncAppViewportHeight() {

@@ -97,22 +97,26 @@ export function ScheduleComparisonSheet({ group, schedule, initialDate, getLesso
     if (!secondGroup) return;
     let cancelled = false;
     const cached = savedSchedule(secondGroup);
-    setLoaded({ nrec: secondGroup.nrec, schedule: cached, status: navigator.onLine ? "loading" : cached ? "offline" : "error" });
-    if (navigator.onLine) {
-      void loadSchedule(secondGroup, Boolean(cached)).then((incoming) => {
+    const online = navigator.onLine;
+    setLoaded({ nrec: secondGroup.nrec, schedule: cached, status: "loading" });
+    void loadSchedule(secondGroup, Boolean(cached), { staticOnly: !online })
+      .then((incoming) => {
         if (cancelled || incoming.groupNrec !== secondGroup.nrec) return;
-        setLoaded({ nrec: secondGroup.nrec, schedule: preferNewerSchedule(cached, incoming), status: "ready" });
+        setLoaded({ nrec: secondGroup.nrec, schedule: preferNewerSchedule(cached, incoming), status: online ? "ready" : "offline" });
       }).catch(() => {
         if (!cancelled) setLoaded({ nrec: secondGroup.nrec, schedule: cached, status: cached ? "offline" : "error" });
       });
-    }
     return () => { cancelled = true; };
   }, [secondGroup, attempt]);
 
   useEffect(() => {
     const refresh = () => setAttempt((value) => value + 1);
     window.addEventListener("online", refresh);
-    return () => window.removeEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    return () => {
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
+    };
   }, []);
 
   useEffect(() => {

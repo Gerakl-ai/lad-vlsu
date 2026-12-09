@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { noteKindLabel } from "./noteClassifier";
 import { plainTextToHtml } from "./noteContent";
 import { localDateTimeToIso, resolveNoteDeadline, toLocalDateTimeValue } from "./noteDeadline";
-import { readDraftSnapshot, removeDraft, storeDraft } from "./noteStorage";
+import { loadDraftWithStatus, newestDraft, removeDraft, storeDraft } from "./noteStorage";
 import { hasDraftPayload, lessonDraftId } from "./noteDraftId";
 import type { LessonNoteContext, NoteClassification, NoteDocumentInput, NoteDraft, NoteFolder, SmartNote } from "./noteTypes";
 
@@ -42,10 +42,12 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [draftState, setDraftState] = useState<DraftState>("idle");
+  const [separateDraft, setSeparateDraft] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
   const draftDirtyRef = useRef(false);
   const draftRevisionRef = useRef(0);
   const hydratedDraftRef = useRef<string | null>(null);
+  const writableDraftIdRef = useRef("");
   const draftWriteRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const shareResetTimerRef = useRef<number | undefined>(undefined);
   const draftId = restoredDraft?.id ?? note?.id ?? (initialLessonContext ? lessonDraftId(initialLessonContext) : "new");
@@ -63,63 +65,71 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
 
   useLayoutEffect(() => {
     if (!open) return;
+    let active = true;
     draftRevisionRef.current += 1;
-    const snapshot = restoredDraft ?? readDraftSnapshot(draftId);
     setHydrating(true);
-    const snapshotHasPayload = Boolean(snapshot && hasDraftPayload({
-      ...snapshot,
-      dueAtSet: Object.prototype.hasOwnProperty.call(snapshot, "dueAtOverride")
-    }));
-    const canRestore = Boolean(snapshot && snapshotHasPayload && (restoredDraft || !note || snapshot.updatedAt > noteSavedAt));
-    const recoveredDraft = canRestore ? snapshot : null;
-    if (snapshot && !snapshotHasPayload && !restoredDraft) void removeDraft(draftId);
-    draftDirtyRef.current = Boolean(recoveredDraft);
-    const nextHtml = recoveredDraft?.contentHtml ?? note?.contentHtml ?? plainTextToHtml(note?.text ?? initialSeed);
-    setContentHtml(nextHtml || "<p></p>");
-    setText(recoveredDraft?.text ?? note?.text ?? initialSeed);
-    setPinned(recoveredDraft?.pinned ?? note?.pinned ?? false);
-    setSpaceOverride(recoveredDraft?.spaceOverride ?? (note?.spaceManual ? note.space : ""));
-    setLessonContext(recoveredDraft?.lessonContext ?? note?.lessonContext ?? initialLessonContext);
-    const draftHasDeadline = Boolean(recoveredDraft && Object.prototype.hasOwnProperty.call(recoveredDraft, "dueAtOverride"));
-    const restoredDeadline = draftHasDeadline
-      ? recoveredDraft!.dueAtOverride
-      : note?.dueManual
-        ? note.dueAt ?? null
-        : initialDueAt;
-    setDeadlineTouched(restoredDeadline !== undefined);
-    setDeadlineValue(typeof restoredDeadline === "string" ? toLocalDateTimeValue(restoredDeadline) : note?.dueManual ? "" : toLocalDateTimeValue(note?.dueAt));
-    setEditorKey((value) => value + 1);
-    hydratedDraftRef.current = draftId;
-    setHydrating(false);
-    setSaving(false);
-    setSaveError(false);
-    setShareState("idle");
-    setDeadlineOpen(Boolean(initialDueAt));
-    setDraftState(recoveredDraft ? "saved" : "idle");
+    hydratedDraftRef.current = null;
+    draftDirtyRef.current = false;
+    void loadDraftWithStatus(draftId).then(({ draft: latest, verified }) => {
+      if (!active) return;
+      // A failed read does not authorize replacing a possibly newer draft.
+      writableDraftIdRef.current = verified ? draftId
+        : `recovered-${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+      setSeparateDraft(!verified);
+      const snapshot = newestDraft(latest, restoredDraft);
+      const recoveredDraft = snapshot && hasDraftPayload({
+        ...snapshot,
+        dueAtSet: Object.prototype.hasOwnProperty.call(snapshot, "dueAtOverride")
+      }) && (restoredDraft || !note || snapshot.updatedAt > noteSavedAt) ? snapshot : null;
+      const nextHtml = recoveredDraft?.contentHtml ?? note?.contentHtml ?? plainTextToHtml(note?.text ?? initialSeed);
+      setContentHtml(nextHtml || "<p></p>");
+      setText(recoveredDraft?.text ?? note?.text ?? initialSeed);
+      setPinned(recoveredDraft?.pinned ?? note?.pinned ?? false);
+      setSpaceOverride(recoveredDraft?.spaceOverride ?? (note?.spaceManual ? note.space : ""));
+      setLessonContext(recoveredDraft?.lessonContext ?? note?.lessonContext ?? initialLessonContext);
+      const draftHasDeadline = Boolean(recoveredDraft && Object.prototype.hasOwnProperty.call(recoveredDraft, "dueAtOverride"));
+      const restoredDeadline = draftHasDeadline
+        ? recoveredDraft!.dueAtOverride
+        : note?.dueManual
+          ? note.dueAt ?? null
+          : initialDueAt;
+      setDeadlineTouched(restoredDeadline !== undefined);
+      setDeadlineValue(typeof restoredDeadline === "string" ? toLocalDateTimeValue(restoredDeadline) : note?.dueManual ? "" : toLocalDateTimeValue(note?.dueAt));
+      setEditorKey((value) => value + 1);
+      hydratedDraftRef.current = draftId;
+      setHydrating(false);
+      setSaving(false);
+      setSaveError(false);
+      setShareState("idle");
+      setDeadlineOpen(Boolean(initialDueAt));
+      setDraftState(recoveredDraft && verified ? "saved" : "idle");
+    });
+    return () => { active = false; };
   }, [draftId, initialDueAt, initialLessonContext, initialSeed, note, noteSavedAt, open, restoredDraft]);
 
   const persistDraft = useCallback(async () => {
     if (!open || hydrating || hydratedDraftRef.current !== draftId) return false;
-    if (note && !draftDirtyRef.current) return true;
+    if (!draftDirtyRef.current) return true;
+    const writableDraftId = writableDraftIdRef.current;
     const revision = draftRevisionRef.current;
     if (!hasDraftPayload({ text, contentHtml, pinned, spaceOverride, dueAtSet: deadlineTouched })) {
       if (draftDirtyRef.current || restoredDraft) {
         const cleanup = draftWriteRef.current
           .catch(() => false)
           .then(async () => {
-            await removeDraft(draftId);
+            await removeDraft(writableDraftId);
             return true;
           });
         draftWriteRef.current = cleanup;
         await cleanup;
-        draftDirtyRef.current = false;
+        if (revision === draftRevisionRef.current) draftDirtyRef.current = false;
       }
       if (revision === draftRevisionRef.current) setDraftState("idle");
       return true;
     }
     setDraftState("saving");
     const snapshot = {
-      id: draftId,
+      id: writableDraftId,
       text,
       contentHtml,
       pinned,
@@ -138,10 +148,10 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
   }, [contentHtml, deadlineTouched, deadlineValue, draftId, hasContent, hydrating, lessonContext, note, open, pinned, restoredDraft, spaceOverride, text]);
 
   useEffect(() => {
-    if (!open || hydrating) return;
+    if (!open || hydrating || saving || !draftDirtyRef.current) return;
     const timer = window.setTimeout(() => void persistDraft(), 480);
     return () => window.clearTimeout(timer);
-  }, [contentHtml, deadlineTouched, deadlineValue, hydrating, lessonContext, open, persistDraft, pinned, spaceOverride, text]);
+  }, [contentHtml, deadlineTouched, deadlineValue, hydrating, lessonContext, open, persistDraft, pinned, saving, spaceOverride, text]);
 
   useEffect(() => () => {
     if (shareResetTimerRef.current !== undefined) window.clearTimeout(shareResetTimerRef.current);
@@ -154,10 +164,19 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
   }, []);
 
   const closeComposer = useCallback(() => {
+    if (saving) return;
+    if (hydrating) {
+      onClose();
+      return;
+    }
+    const revision = draftRevisionRef.current;
+    setSaving(true);
     void persistDraft().then((persisted) => {
-      if (persisted) onClose();
+      if (persisted && revision === draftRevisionRef.current) onClose();
+    }).finally(() => {
+      setSaving(false);
     });
-  }, [onClose, persistDraft]);
+  }, [hydrating, onClose, persistDraft, saving]);
 
   useEffect(() => {
     if (!open) return;
@@ -211,9 +230,11 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
   }
 
   async function submit() {
-    if (!hasContent || saving) return;
+    if (!hasContent || hydrating || saving) return;
     setSaving(true);
     setSaveError(false);
+    const revision = draftRevisionRef.current;
+    const writableDraftId = writableDraftIdRef.current;
     try {
       await onSave({
         text: text.trim(),
@@ -224,8 +245,9 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
         lessonContext
       }, note?.id);
       await draftWriteRef.current.catch(() => undefined);
-      await removeDraft(draftId);
-      onClose();
+      if (revision !== draftRevisionRef.current) return;
+      await removeDraft(writableDraftId);
+      if (revision === draftRevisionRef.current) onClose();
     } catch {
       setSaveError(true);
     } finally {
@@ -238,7 +260,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
     setSaving(true);
     try {
       await draftWriteRef.current.catch(() => undefined);
-      await Promise.all([onDelete(note.id), removeDraft(draftId)]);
+      await Promise.all([onDelete(note.id), removeDraft(writableDraftIdRef.current)]);
       onClose();
     } finally {
       setSaving(false);
@@ -252,7 +274,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
       <section className="note-composer" role="dialog" aria-modal="true" aria-labelledby="composer-title">
         <div className="sheet-handle" aria-hidden="true" />
         <header className="composer-header">
-          <button className="icon-button" type="button" onClick={closeComposer} aria-label="Закрыть запись" title="Закрыть">
+          <button className="icon-button" type="button" onClick={closeComposer} disabled={saving} aria-label="Закрыть запись" title="Закрыть">
             <X size={20} />
           </button>
           <div>
@@ -260,16 +282,16 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
             <h2 id="composer-title">{note ? note.title : "Чистый лист"}</h2>
             <small className={`draft-status ${draftState}`} role="status">
               {draftState === "saving" ? <LoaderCircle className="spin" size={11} /> : <Save size={11} />}
-              {saveError || draftState === "error" ? "Не сохранено: поделитесь текстом" : draftState === "saving" ? "Сохраняем черновик…" : draftState === "saved" ? "Черновик сохранён" : "Черновик"}
+              {saveError || draftState === "error" ? "Не сохранено: поделитесь текстом" : draftState === "saving" ? "Сохраняем черновик…" : separateDraft ? (draftState === "saved" ? "Сохранена отдельная копия" : "Изменения сохранятся отдельной копией") : draftState === "saved" ? "Черновик сохранён" : "Черновик"}
             </small>
           </div>
-          <button className="composer-done" type="button" onClick={() => void submit()} disabled={!hasContent || saving} aria-label="Сохранить запись">
+          <button className="composer-done" type="button" onClick={() => void submit()} disabled={!hasContent || hydrating || saving} aria-label="Сохранить запись">
             {saving ? <LoaderCircle className="spin" size={19} /> : <Check size={19} />}
             <span>Готово</span>
           </button>
         </header>
 
-        <div className="composer-paper">
+        <div className="composer-paper" inert={saving || undefined}>
           {hydrating ? (
             <div className="rich-editor-loading" aria-label="Восстановление черновика"><span /><span /><span /></div>
           ) : (
@@ -279,7 +301,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
           )}
         </div>
 
-        <div className="composer-context">
+        <div className="composer-context" inert={hydrating || saving || undefined}>
           <label className="folder-select">
             <Folder size={15} />
             <select value={spaceOverride} onChange={(event) => { setSpaceOverride(event.target.value); markDraftDirty(); }} aria-label="Папка записи">
@@ -299,7 +321,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
         </div>
 
         {lessonContext && (
-          <section className="composer-lesson-context" aria-label={`Связь с предметом ${lessonContext.subjectLabel}`}>
+          <section className="composer-lesson-context" inert={hydrating || saving || undefined} aria-label={`Связь с предметом ${lessonContext.subjectLabel}`}>
             <span className="composer-lesson-icon" aria-hidden="true">
               {lessonContext.intent === "homework" ? <BookOpenCheck size={18} /> : <Link2 size={18} />}
             </span>
@@ -317,7 +339,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
         )}
 
         {deadlineOpen && (
-          <div className="composer-deadline-panel">
+          <div className="composer-deadline-panel" inert={hydrating || saving || undefined}>
             <label>
               <CalendarClock size={16} />
               <span>Точный срок</span>
@@ -357,7 +379,7 @@ export function NoteComposer({ note, folders, open, initialSeed = "", initialDue
         <footer className="composer-toolbar">
           <span className="composer-storage-note">Автосохранение включено</span>
           {note && (
-            <button className="composer-delete" type="button" onClick={() => void deleteCurrent()} disabled={saving} aria-label="Удалить запись" title="Удалить">
+            <button className="composer-delete" type="button" onClick={() => void deleteCurrent()} disabled={hydrating || saving} aria-label="Удалить запись" title="Удалить">
               <Trash2 size={19} />
             </button>
           )}

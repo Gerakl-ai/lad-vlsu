@@ -1,0 +1,7 @@
+/* Геометрия и motion — общие для classic и glass */
+
+:root {
+  --lg-ease-spring: cubic-bezier(0.34, 1.2, 0.48, 1);
+  --lg-duration-nav: 0.32s;
+  --lg-duration-sheet: 0.38s;
+}

@@ -21,7 +21,8 @@ export function readBackupMade(signature: string) {
 export function markBackupMade(signature: string) {
   try {
     localStorage.setItem(BACKUP_KEY, signature);
+    return true;
   } catch {
-    // Отметка — удобство, а не условие работы.
+    return false;
   }
 }

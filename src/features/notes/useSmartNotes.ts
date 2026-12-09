@@ -7,7 +7,7 @@ import { reorderNoteCollection, sortNotes } from "./noteOrdering";
 import type { NoteDropPlacement } from "./noteOrdering";
 import {
   DEFAULT_NOTE_FOLDERS,
-  loadFolders,
+  loadFoldersWithStatus,
   loadNotesWithStatus,
   normalizeStoredNote,
   removeFolder,
@@ -60,6 +60,7 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
   const [folders, setFolders] = useState<NoteFolder[]>(DEFAULT_NOTE_FOLDERS);
   const [ready, setReady] = useState(false);
   const [storageStatus, setStorageStatus] = useState<NotesLoadStatus>("database");
+  const [folderStorageStatus, setFolderStorageStatus] = useState<NotesLoadStatus>("database");
   const retryInFlightRef = useRef(false);
   const subjects = useMemo(() => buildSubjectOptions(lessons, weekMode), [lessons, weekMode]);
   const folderSpaces = useMemo(() => folders.map((folder) => folder.name), [folders]);
@@ -70,11 +71,12 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadNotesWithStatus(), loadFolders()]).then(([loaded, storedFolders]) => {
+    Promise.all([loadNotesWithStatus(), loadFoldersWithStatus()]).then(([loaded, storedFolders]) => {
       if (!active) return;
       setNotes(sortNotes(loaded.notes));
-      setFolders(storedFolders);
+      setFolders(storedFolders.folders);
       setStorageStatus(loaded.status);
+      setFolderStorageStatus(storedFolders.status);
       setReady(true);
     });
     return () => {
@@ -86,8 +88,10 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
     if (retryInFlightRef.current) return;
     retryInFlightRef.current = true;
     try {
-      const [loaded, storedFolders] = await Promise.all([loadNotesWithStatus(), loadFolders()]);
+      const [loaded, storedFolders] = await Promise.all([loadNotesWithStatus(), loadFoldersWithStatus()]);
       setStorageStatus(loaded.status);
+      setFolderStorageStatus(storedFolders.status);
+      if (storedFolders.status !== "unavailable") setFolders(storedFolders.folders);
       if (loaded.status === "unavailable") return;
       setNotes((current) => {
         const merged = new Map(loaded.notes.map((note) => [note.id, note]));
@@ -97,14 +101,13 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
         });
         return sortNotes([...merged.values()]);
       });
-      setFolders(storedFolders);
     } finally {
       retryInFlightRef.current = false;
     }
   }, []);
 
   useEffect(() => {
-    if (storageStatus === "database" || !ready) return;
+    if (!ready || (storageStatus === "database" && folderStorageStatus === "database")) return;
     const retry = () => {
       if (document.visibilityState === "visible") void retryStorage();
     };
@@ -114,7 +117,7 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", retry);
     };
-  }, [ready, retryStorage, storageStatus]);
+  }, [folderStorageStatus, ready, retryStorage, storageStatus]);
 
   useEffect(() => {
     if (!ready) return;
@@ -334,6 +337,7 @@ export function useSmartNotes(lessons: LessonSlot[], weekMode: WeekMode, group: 
     folders,
     ready,
     storageStatus,
+    folderStorageStatus,
     retryStorage,
     subjects,
     spaces,

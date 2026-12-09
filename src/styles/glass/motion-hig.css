@@ -1,0 +1,151 @@
+/* Motion по HIG: spring для навигации и шторок (glass-ios) */
+
+:root[data-surface-ui="glass-ios"] .nav-selection {
+  transition:
+    transform var(--lg-duration-nav) var(--lg-ease-spring),
+    background-color 0.22s var(--lg-ease-spring) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav button .nav-icon {
+  transition: transform 0.28s var(--lg-ease-spring), color 0.2s ease;
+}
+
+/* Повторное нажатие активной вкладки (как в iOS / Telegram / Pult) */
+@keyframes lg-nav-pill-retap {
+  0%,
+  100% {
+    filter: brightness(1) saturate(1);
+  }
+
+  38% {
+    filter: brightness(1.18) saturate(1.12);
+  }
+
+  62% {
+    filter: brightness(1.07) saturate(1.04);
+  }
+}
+
+@keyframes lg-nav-icon-retap {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  32% {
+    transform: scale(0.86);
+  }
+
+  58% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes lg-nav-rail-retap {
+  0%,
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+
+  40% {
+    filter: brightness(1.14);
+    transform: scale(0.96);
+  }
+
+  68% {
+    transform: scale(1.02);
+  }
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap .nav-selection {
+  animation: lg-nav-pill-retap var(--lg-duration-nav) var(--lg-ease-spring);
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap .nav-selection i {
+  display: block !important;
+  opacity: 0;
+  animation: nav-selection-prism 0.52s cubic-bezier(0.2, 0.78, 0.2, 1) both;
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap button.active .nav-icon {
+  animation: lg-nav-icon-retap calc(var(--lg-duration-nav) + 0.06s) var(--lg-ease-spring);
+}
+
+@media (min-width: 1280px) and (min-height: 600px) {
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav.nav-retap button.active {
+    animation: lg-nav-rail-retap var(--lg-duration-nav) var(--lg-ease-spring);
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav.nav-retap button.active .nav-icon {
+    animation: lg-nav-icon-retap calc(var(--lg-duration-nav) + 0.04s) var(--lg-ease-spring);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:not(.active):hover {
+    color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:not(.active):hover .nav-icon {
+    transform: scale(1.05);
+  }
+
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button:not(.active):hover {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    border-radius: 12px;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:not(.active):hover {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    border-radius: var(--lg-radius-dock-inner, 24px);
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent-rgb) 72%, transparent);
+    outline-offset: 3px;
+    border-radius: 14px;
+  }
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav button:active .nav-icon {
+  transform: scale(0.9);
+  transition-duration: 0.1s;
+  transition-timing-function: var(--lg-ease-spring);
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap button.active .nav-icon {
+  transition-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap .nav-selection,
+  :root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap button.active,
+  :root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap button.active .nav-icon,
+  :root[data-surface-ui="glass-ios"] .bottom-nav.nav-retap .nav-selection i {
+    animation: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:active .nav-icon,
+  :root[data-surface-ui="glass-ios"] .bottom-nav button:not(.active):hover .nav-icon {
+    transform: none;
+  }
+}
+
+:root[data-surface-ui="glass-ios"] .group-picker-sheet,
+:root[data-surface-ui="glass-ios"] .theme-sheet,
+:root[data-surface-ui="glass-ios"] .note-composer,
+:root[data-surface-ui="glass-ios"] .smart-calendar {
+  transition:
+    transform var(--lg-duration-sheet) var(--lg-ease-spring),
+    opacity 0.24s ease;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch,
+:root[data-surface-ui="glass-ios"] .date-step,
+:root[data-surface-ui="glass-ios"] .header-icon-button {
+  transition:
+    transform 0.26s var(--lg-ease-spring),
+    border-color 0.2s ease,
+    box-shadow 0.26s ease;
+}

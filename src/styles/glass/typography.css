@@ -1,0 +1,294 @@
+/* Типографика Apple HIG для chrome и content (glass-ios) */
+
+:root[data-surface-ui="glass-ios"] .phone-frame,
+:root[data-surface-ui="glass-ios"] .phone-frame button,
+:root[data-surface-ui="glass-ios"] .phone-frame input,
+:root[data-surface-ui="glass-ios"] .phone-frame textarea {
+  font-family: var(--lg-font-sans);
+}
+
+/* Large Title / navigation title */
+:root[data-surface-ui="glass-ios"] .brand h1 {
+  font-size: var(--lg-font-title-2);
+  line-height: var(--lg-leading-title);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-title);
+  text-shadow: none;
+}
+
+:root[data-surface-ui="glass-ios"] .brand p {
+  font-size: var(--lg-font-subhead);
+  line-height: var(--lg-leading-body);
+  font-weight: var(--lg-weight-medium);
+  color: var(--muted);
+}
+
+:root[data-surface-ui="glass-ios"] .week-view .week-primary-toolbar h2,
+:root[data-surface-ui="glass-ios"] .week-toolbar h2,
+:root[data-surface-ui="glass-ios"] .settings-hero h2 {
+  font-size: var(--lg-font-large-title);
+  line-height: var(--lg-leading-tight);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-tight);
+  text-shadow: none;
+}
+
+:root[data-surface-ui="glass-ios"] .week-view .week-primary-toolbar .week-toolbar-copy p,
+:root[data-surface-ui="glass-ios"] .week-toolbar-copy p {
+  font-size: var(--lg-font-subhead);
+  font-weight: var(--lg-weight-regular);
+}
+
+/* Hero — Title 1 */
+:root[data-surface-ui="glass-ios"] .hero-card h2 {
+  font-size: var(--lg-font-title-1);
+  line-height: var(--lg-leading-title);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-title);
+  text-shadow: none;
+}
+
+:root[data-surface-ui="glass-ios"] .hero-card.compact-title h2 {
+  font-size: var(--lg-font-title-2);
+}
+
+:root[data-surface-ui="glass-ios"] .hero-card.dense-title h2 {
+  font-size: var(--lg-font-title-3);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .hero-meta,
+:root[data-surface-ui="glass-ios"] .hero-card.compact-title .hero-meta,
+:root[data-surface-ui="glass-ios"] .hero-card.dense-title .hero-meta {
+  font-size: var(--lg-font-callout);
+  font-weight: var(--lg-weight-medium);
+}
+
+:root[data-surface-ui="glass-ios"] .hero-sigil strong,
+:root[data-surface-ui="glass-ios"] .hero-sigil span {
+  font-weight: var(--lg-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+}
+
+:root[data-surface-ui="glass-ios"] .progress-copy,
+:root[data-surface-ui="glass-ios"] .progress-copy span {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-semibold);
+  text-shadow: none;
+}
+
+/* Grouped list / timeline */
+:root[data-surface-ui="glass-ios"] .lesson-time strong {
+  font-size: var(--lg-font-headline);
+  line-height: var(--lg-leading-body);
+  font-weight: var(--lg-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-time span {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-title {
+  font-size: var(--lg-font-body);
+  line-height: var(--lg-leading-body);
+  font-weight: var(--lg-weight-semibold);
+  letter-spacing: var(--lg-tracking-body);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-place {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-medium) !important;
+  line-height: var(--lg-leading-body);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-place span,
+:root[data-surface-ui="glass-ios"] .lesson-choice-hint {
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-change,
+:root[data-surface-ui="glass-ios"] .lesson-row-change {
+  font-size: var(--lg-font-caption-1);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-variants-label {
+  font-size: var(--lg-font-subhead);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-variant,
+:root[data-surface-ui="glass-ios"] .lesson-variants-all {
+  font-size: var(--lg-font-body);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .mini-lesson-meta,
+:root[data-surface-ui="glass-ios"] .today-week-lesson-meta,
+:root[data-surface-ui="glass-ios"] .desktop-week-lesson-meta {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-row-button {
+  min-height: 52px;
+}
+
+:root[data-surface-ui="glass-ios"] .current .lesson-row-button {
+  background: color-mix(in srgb, var(--theme-control-active) 22%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--glass-separator);
+}
+
+:root[data-surface-ui="glass-ios"] .lesson-row-button:hover,
+:root[data-surface-ui="glass-ios"] .lesson-row.expanded .lesson-row-button {
+  background: color-mix(in srgb, var(--theme-control) 18%, transparent);
+}
+
+/* Date navigator */
+:root[data-surface-ui="glass-ios"] .today-date-tile small {
+  font-size: var(--lg-font-caption-2);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-caps);
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-tile strong {
+  font-size: var(--lg-font-title-2);
+  font-weight: var(--lg-weight-bold);
+  line-height: 1;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-copy small {
+  font-size: var(--lg-font-caption-2);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-caps);
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-copy strong {
+  font-size: var(--lg-font-subhead);
+  font-weight: var(--lg-weight-semibold);
+  text-transform: none;
+}
+
+/* Tab bar */
+:root[data-surface-ui="glass-ios"] .bottom-nav button,
+:root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button {
+  font-size: var(--lg-font-caption-2);
+  font-weight: var(--lg-weight-medium);
+  text-shadow: none !important;
+}
+
+:root[data-surface-ui="glass-ios"] .bottom-nav button.active {
+  font-weight: var(--lg-weight-semibold);
+}
+
+@media (min-width: 1280px) and (min-height: 600px) {
+  :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav button {
+    font-size: var(--lg-font-subhead);
+  }
+}
+
+/* Chips & actions */
+:root[data-surface-ui="glass-ios"] .week-chip {
+  font-size: var(--lg-font-caption-1);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .week-chip span {
+  font-size: var(--lg-font-caption-2);
+  font-weight: var(--lg-weight-bold);
+  letter-spacing: var(--lg-tracking-caps);
+}
+
+:root[data-surface-ui="glass-ios"] .today-add-event span,
+:root[data-surface-ui="glass-ios"] .primary-action {
+  font-size: var(--lg-font-body);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .banner,
+:root[data-surface-ui="glass-ios"] .freshness-banner {
+  font-size: var(--lg-font-subhead);
+  font-weight: var(--lg-weight-medium);
+  line-height: var(--lg-leading-body);
+}
+
+:root[data-surface-ui="glass-ios"] .sync-line {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .day-title h3 {
+  font-size: var(--lg-font-headline);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .timeline-head strong,
+:root[data-surface-ui="glass-ios"] .timeline-summary {
+  font-size: var(--lg-font-subhead);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .timeline-head span {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-regular);
+}
+
+/* Sheets */
+:root[data-surface-ui="glass-ios"] .group-picker-sheet h2,
+:root[data-surface-ui="glass-ios"] .theme-sheet h2,
+:root[data-surface-ui="glass-ios"] .sheet-title {
+  font-size: var(--lg-font-title-3);
+  font-weight: var(--lg-weight-semibold);
+  letter-spacing: var(--lg-tracking-title);
+}
+
+:root[data-surface-ui="glass-ios"] .theme-option-copy strong {
+  font-size: var(--lg-font-body);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .theme-option-copy small {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-regular);
+  line-height: var(--lg-leading-body);
+}
+
+/* Settings */
+:root[data-surface-ui="glass-ios"] .segment-card h3,
+:root[data-surface-ui="glass-ios"] .settings-panel h3 {
+  font-size: var(--lg-font-headline);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .segment-card p,
+:root[data-surface-ui="glass-ios"] .settings-panel p,
+:root[data-surface-ui="glass-ios"] .setting-row label {
+  font-size: var(--lg-font-body);
+  font-weight: var(--lg-weight-regular);
+}
+
+:root[data-surface-ui="glass-ios"] .setting-row .setting-hint {
+  font-size: var(--lg-font-footnote);
+  color: var(--muted);
+}
+
+/* Notes */
+:root[data-surface-ui="glass-ios"] .note-card h3 {
+  font-size: var(--lg-font-headline);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .note-card p,
+:root[data-surface-ui="glass-ios"] .note-preview {
+  font-size: var(--lg-font-subhead);
+  line-height: var(--lg-leading-body);
+}
+
+:root[data-surface-ui="glass-ios"] .notes-list > header {
+  font-size: var(--lg-font-footnote);
+  font-weight: var(--lg-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+  text-transform: uppercase;
+}

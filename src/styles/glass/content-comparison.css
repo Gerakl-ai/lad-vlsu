@@ -1,0 +1,99 @@
+/* Сравнение групп: glass chrome + material rows */
+
+:root[data-surface-ui="glass-ios"] .comparison-backdrop {
+  background: color-mix(in srgb, var(--theme-body) 42%, rgba(0, 0, 0, 0.55));
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  padding:
+    max(10px, var(--safe-top))
+    max(12px, var(--safe-right))
+    max(12px, var(--safe-bottom))
+    max(12px, var(--safe-left));
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-sheet {
+  border: 0.5px solid var(--glass-stroke) !important;
+  border-radius: var(--lg-radius-sheet) !important;
+  background: var(--glass-fill-strong) !important;
+  box-shadow:
+    var(--lg-shadow-float),
+    inset 0 1px 0 var(--lg-specular-mid) !important;
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur-chrome) + 6px)) saturate(var(--lg-saturate)) !important;
+  backdrop-filter: blur(calc(var(--lg-blur-chrome) + 6px)) saturate(var(--lg-saturate)) !important;
+  animation: comparison-enter var(--lg-duration-sheet) var(--lg-ease-spring) both;
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-icon,
+:root[data-surface-ui="glass-ios"] .comparison-view,
+:root[data-surface-ui="glass-ios"] .comparison-groups > button,
+:root[data-surface-ui="glass-ios"] .comparison-start button {
+  border-radius: var(--lg-radius-group-inset) !important;
+  border: 0.5px solid var(--glass-content-border) !important;
+  background: color-mix(in srgb, var(--theme-control) 72%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-view button[aria-pressed="true"] {
+  background: color-mix(in srgb, rgb(var(--accent-rgb)) 18%, var(--theme-control)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-controls,
+:root[data-surface-ui="glass-ios"] .comparison-column > header,
+:root[data-surface-ui="glass-ios"] .comparison-windows,
+:root[data-surface-ui="glass-ios"] .comparison-footer {
+  border-color: var(--glass-separator) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-lesson,
+:root[data-surface-ui="glass-ios"] .comparison-week-row {
+  border-bottom-color: var(--glass-separator) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-windows li {
+  border-radius: var(--lg-radius-group-inset);
+  border-left: 3px solid var(--green);
+  background: color-mix(in srgb, var(--glass-content-fill) 82%, transparent);
+}
+
+:root[data-surface-ui="glass-ios"] .comparison-header h2 {
+  font-size: var(--lg-font-title-3);
+  font-weight: var(--lg-weight-semibold);
+}
+
+:root[data-surface-ui="glass-ios"] .week-compare-button {
+  border: 0.5px solid var(--glass-content-border) !important;
+  border-radius: var(--lg-radius-group-inset) !important;
+  background: color-mix(in srgb, var(--theme-control) 70%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .week-compare-button {
+  background: color-mix(in srgb, var(--theme-control) 58%, rgba(255, 255, 255, 0.35)) !important;
+}
+
+@media (max-width: 560px) {
+  :root[data-surface-ui="glass-ios"] .comparison-sheet {
+    width: 100%;
+    height: min(92vh, 100%);
+    align-self: end;
+    border-radius: var(--lg-radius-sheet) var(--lg-radius-sheet) 0 0 !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-surface-ui="glass-ios"] .comparison-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-surface-ui="glass-ios"] .comparison-sheet {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-solid-bg) !important;
+  }
+}

@@ -11,7 +11,7 @@ import {
   Sparkles,
   X
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { currentDayIndex, dateKeyFromDate, hasConfirmedLessonTime, relativeDayLabel, selectDayLessons, vlsuWeekModeForDate, weekModeForDate } from "../../lib/time";
 import type { LessonSlot, WeekMode } from "../../types";
@@ -234,6 +234,7 @@ export function SmartCalendarSheet({ lessons, getLessonChoice, scheduleAvailable
   const [editingEvent, setEditingEvent] = useState<PersonalEvent | "new" | null>(initialCreateEvent ? "new" : null);
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const suppressClickUntil = useRef(0);
+  const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const [today, setToday] = useState(() => startOfDay(new Date()));
@@ -256,6 +257,50 @@ export function SmartCalendarSheet({ lessons, getLessonChoice, scheduleAvailable
     [cells, lessons, month, notes, weekMode, personalEvents, getLessonChoice]
   );
 
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const launcher = document.activeElement;
+    dialog.focus({ preventScroll: true });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], [tabindex]"))
+        .filter((element) => element.tabIndex >= 0
+          && !element.matches(":disabled")
+          && !element.closest("[hidden], [inert], [aria-hidden='true']")
+          && element.getClientRects().length > 0
+          && getComputedStyle(element).visibility === "visible");
+      const activeIndex = controls.indexOf(document.activeElement as HTMLElement);
+      if (activeIndex !== -1 && activeIndex !== (event.shiftKey ? 0 : controls.length - 1)) return;
+      // Let the browser handle intermediate stops, including segments of date/time inputs.
+      event.preventDefault();
+      (controls[event.shiftKey ? controls.length - 1 : 0] ?? dialog).focus();
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (launcher instanceof HTMLElement && launcher.isConnected
+        && (dialog.contains(document.activeElement) || document.activeElement === document.body)) {
+        launcher.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    // Switching views can unmount the focused button or field.
+    if (open && dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+  }, [editingEvent, open]);
+
   useEffect(() => {
     if (!open) return;
     const current = startOfDay(new Date());
@@ -266,7 +311,6 @@ export function SmartCalendarSheet({ lessons, getLessonChoice, scheduleAvailable
     setMonthTransition(null);
     setExportState("idle");
     setEditingEvent(initialCreateEvent ? "new" : null);
-    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && closeRef.current();
     let midnightTimer: number | undefined;
     const scheduleMidnightRefresh = () => {
       const now = new Date();
@@ -277,9 +321,7 @@ export function SmartCalendarSheet({ lessons, getLessonChoice, scheduleAvailable
       }, Math.max(1_000, tomorrow.getTime() - now.getTime() + 750));
     };
     scheduleMidnightRefresh();
-    window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
       if (midnightTimer !== undefined) window.clearTimeout(midnightTimer);
       if (exportResetTimer.current !== undefined) window.clearTimeout(exportResetTimer.current);
     };
@@ -378,7 +420,7 @@ export function SmartCalendarSheet({ lessons, getLessonChoice, scheduleAvailable
 
   const layer = (
     <div className="sheet-layer calendar-layer" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="smart-calendar" role="dialog" aria-modal="true" aria-labelledby="smart-calendar-title" data-lesson-count={lessons.length} data-week-mode={weekMode} onClickCapture={(event) => {
+      <section ref={dialogRef} className="smart-calendar" role="dialog" aria-modal="true" aria-labelledby="smart-calendar-title" tabIndex={-1} data-lesson-count={lessons.length} data-week-mode={weekMode} onClickCapture={(event) => {
         if (Date.now() < suppressClickUntil.current && (event.target as Element).closest(".calendar-grid")) { event.preventDefault(); event.stopPropagation(); }
       }}>
         <div className="sheet-handle" aria-hidden="true" />

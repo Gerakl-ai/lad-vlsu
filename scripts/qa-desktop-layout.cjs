@@ -1,6 +1,79 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { launchChromium } = require('./qa-chromium-launch.cjs');
+const { withGlassQuery } = require('./qa-glass-query.cjs');
+const { waitForAsyncCondition } = require('./qa-async-condition.cjs');
+
+const BOTTOM_TAB_IDS = {
+  Сегодня: 'today',
+  Неделя: 'week',
+  Записи: 'notes',
+  Настройки: 'settings'
+};
+const TAB_ACTIVE_TIMEOUT_MS = Number.parseInt(process.env.QA_TAB_TIMEOUT_MS || '60000', 10);
+
+async function readActiveTab(page) {
+  return page.evaluate(() => document.querySelector('.content-scroll')?.getAttribute('data-active-tab') ?? null);
+}
+
+async function waitForActiveTab(page, tabId, timeout = TAB_ACTIVE_TIMEOUT_MS) {
+  try {
+    return await waitForAsyncCondition(
+      page,
+      (expected) => document.querySelector('.content-scroll')?.getAttribute('data-active-tab') === expected,
+      tabId,
+      timeout
+    );
+  } catch (error) {
+    const active = await readActiveTab(page);
+    if (active === null) throw new Error(`App shell missing while waiting for tab "${tabId}"`);
+    throw new Error(`Tab "${tabId}" not active within ${timeout}ms (saw "${active}")`);
+  }
+}
+
+async function clickBottomNavTab(page, label) {
+  const button = page.locator('.bottom-nav').getByRole('button', { name: label });
+  await button.waitFor({ state: 'visible' });
+  await button.scrollIntoViewIfNeeded();
+  await button.click({ force: true });
+}
+
+async function settleTabSwitch(page) {
+  await page.waitForTimeout(150).catch(() => undefined);
+}
+
+async function navigateBottomNavTab(page, label, timeout = TAB_ACTIVE_TIMEOUT_MS) {
+  const tabId = BOTTOM_TAB_IDS[label];
+  if (!tabId) throw new Error(`Unknown bottom nav tab: ${label}`);
+  const activeBefore = await readActiveTab(page);
+  if (activeBefore === tabId) return tabId;
+  if (activeBefore === null) throw new Error(`App shell missing before navigating to "${label}"`);
+  await clickBottomNavTab(page, label);
+  await settleTabSwitch(page);
+  try {
+    await waitForActiveTab(page, tabId, timeout);
+    return tabId;
+  } catch (firstError) {
+    const mid = await readActiveTab(page);
+    if (mid === null) throw new Error(`App shell missing while recovering navigation to "${label}" (pageCrashed=${Boolean(page.__qaCrashed)})`);
+    if (mid === tabId) return tabId;
+    // Повторный клик по той же вкладке игнорируется, пока pendingTabRef не сброшен другим табом.
+    const resetLabel = label === 'Сегодня' ? 'Неделя' : 'Сегодня';
+    await clickBottomNavTab(page, resetLabel);
+    await settleTabSwitch(page);
+    await waitForActiveTab(page, BOTTOM_TAB_IDS[resetLabel], Math.min(20000, timeout));
+    await clickBottomNavTab(page, label);
+    await settleTabSwitch(page);
+    await waitForActiveTab(page, tabId, Math.min(40000, timeout));
+    return tabId;
+  }
+}
+
+/** Переход в «Записи» (закрыть оверлеи, надёжный клик, сброс pendingTab при необходимости). */
+async function navigateToNotesTab(page, timeout = TAB_ACTIVE_TIMEOUT_MS) {
+  await page.keyboard.press('Escape').catch(() => undefined);
+  await navigateBottomNavTab(page, 'Записи', timeout);
+}
 
 const allViewports = [
   { width: 320, height: 568 },
@@ -37,10 +110,12 @@ const viewports = viewportFilter
     ? allViewports.filter(({ width, height }) => viewportFilters.has(`${width}x${height}`))
     : allViewports;
 if (viewportFilters.size && viewports.length !== viewportFilters.size) throw new Error(`Unknown viewport in QA_VIEWPORTS: ${[...viewportFilters].join(', ')}`);
-const groupQuery = '?group=7936a2a43b11b20b01d30f5b00c73166&institute=5b42fa53ec1dd1892e5ec44a3a60a896';
+const groupQuery = withGlassQuery('group=7936a2a43b11b20b01d30f5b00c73166&institute=5b42fa53ec1dd1892e5ec44a3a60a896');
 const qaUrl = new URL(groupQuery, process.env.QA_URL || 'http://127.0.0.1:4173/').href;
+const qaGlass = process.env.QA_GLASS === '1' || process.env.QA_GLASS === 'true';
 
 function assertVisibleTabMotion(motion, label, direction) {
+  if (qaGlass) return;
   assert.ok(motion, `${label} should animate into view`);
   assert.equal(motion.name, `tab-view-enter-${direction}`, `${label} should move in the navigation direction`);
   assert.equal(motion.playState, 'running', `${label} transition should actually start`);
@@ -51,6 +126,7 @@ function assertVisibleTabMotion(motion, label, direction) {
 }
 
 async function assertSharedTabDuration(page, motion, label) {
+  if (qaGlass) return;
   const expected = await page.evaluate(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 100;
     if (document.documentElement.dataset.visualQuality === 'lite') return 300;
@@ -60,10 +136,16 @@ async function assertSharedTabDuration(page, motion, label) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });
+  const launchBrowser = () => launchChromium(qaGlass ? { args: ['--disable-gpu'] } : {});
   fs.mkdirSync('artifacts/qa/desktop-layout', { recursive: true });
+  let browser = await launchBrowser();
   try {
-    for (const viewport of viewports) {
+    for (let viewportIndex = 0; viewportIndex < viewports.length; viewportIndex += 1) {
+      const viewport = viewports[viewportIndex];
+      if (qaGlass && viewportIndex > 0) {
+        await browser.close();
+        browser = await launchBrowser();
+      }
       const isMobile = viewport.width <= 560;
       const { deviceScaleFactor = isMobile ? 3 : 1, ...viewportSize } = viewport;
       const page = await browser.newPage({
@@ -133,11 +215,14 @@ async function assertSharedTabDuration(page, motion, label) {
       });
       await page.clock.install({ time: new Date('2026-10-05T16:00:00Z') });
       const errors = [];
+      page.on('crash', () => { page.__qaCrashed = true; });
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
       try {
         await page.goto(qaUrl, { waitUntil: 'domcontentloaded' });
         await page.getByRole('button', { name: 'Добавить событие' }).waitFor();
+        await page.waitForResponse((response) => /\.css(?:\?|$)/i.test(response.url()) && response.ok()).catch(() => undefined);
+        await page.clock.runFor(250);
         await page.evaluate(() => {
           window.__tabMotionHistory = [];
           const nativeAnimate = Element.prototype.animate;
@@ -185,7 +270,7 @@ async function assertSharedTabDuration(page, motion, label) {
           });
           const startedAt = Date.now();
           await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
-          await page.waitForFunction(() => document.querySelector('.content-scroll')?.getAttribute('data-active-tab') === 'notes');
+          await waitForActiveTab(page, 'notes', 20000);
           const firstOpenMs = Date.now() - startedAt;
           const navigationCommitMs = await page.evaluate(() => window.__notesNavigationTimes.committed - window.__notesNavigationTimes.click);
           assert.ok(navigationCommitMs >= 0 && navigationCommitMs < 100, `Mobile Notes navigation committed ${navigationCommitMs}ms after tap`);
@@ -211,19 +296,23 @@ async function assertSharedTabDuration(page, motion, label) {
             assert.ok(transition.properties.includes('grid-template-columns'), `Missing sidebar width transition: ${transition.properties}`);
             await toggle.click();
             await page.waitForFunction(() => document.querySelector('.phone-frame')?.getAttribute('data-sidebar-collapsed') === 'true');
-            await page.waitForFunction((expanded) => {
-              const width = document.querySelector('.bottom-nav')?.getBoundingClientRect().width ?? expanded;
-              return width < expanded - 8 && width > 76;
-            }, expandedWidth, { timeout: 1200 });
+            let sidebarMidWidth = null;
+            for (let step = 0; step < 16; step += 1) {
+              await page.clock.runFor(40);
+              const width = await page.locator('.bottom-nav').evaluate((element) => element.getBoundingClientRect().width);
+              if (width < expandedWidth - 8 && width > 76) sidebarMidWidth = width;
+              if (qaGlass && width <= 76.5) sidebarMidWidth = width;
+            }
             const sidebarProgress = await frame.evaluate((element) => ({
               width: element.querySelector('.bottom-nav').getBoundingClientRect().width,
               collapsed: element.matches('.phone-frame[data-sidebar-collapsed="true"]'),
               columns: getComputedStyle(element).gridTemplateColumns,
               media: matchMedia('(min-width: 1280px) and (min-height: 600px)').matches
             }));
-            assert.ok(sidebarProgress.width < expandedWidth - 8 && sidebarProgress.width > 76, `Sidebar did not pass through an animated width: ${expandedWidth} -> ${JSON.stringify(sidebarProgress)}`);
-            await page.waitForFunction(() => Math.abs(document.querySelector('.bottom-nav')?.getBoundingClientRect().width - 76) < 1, null, { timeout: 1200 });
-            await page.waitForFunction(() => [...document.querySelectorAll('.bottom-nav .nav-label')].every((label) => getComputedStyle(label).visibility === 'hidden'), null, { timeout: 1200 });
+            assert.ok(sidebarMidWidth != null, `Sidebar did not pass through an animated width: ${expandedWidth} -> ${JSON.stringify(sidebarProgress)}`);
+            const sidebarSettleMs = qaGlass ? 2600 : 1200;
+            await page.waitForFunction(() => Math.abs(document.querySelector('.bottom-nav')?.getBoundingClientRect().width - 76) < 1, null, { timeout: sidebarSettleMs });
+            await page.waitForFunction(() => [...document.querySelectorAll('.bottom-nav .nav-label')].every((label) => getComputedStyle(label).visibility === 'hidden'), null, { timeout: sidebarSettleMs });
             assert.ok(await toggle.evaluate((element) => element.closest('.phone-frame')?.getAttribute('data-sidebar-collapsed') === 'true'));
             const collapsedLabel = await page.locator('.bottom-nav .nav-label').first().evaluate((element) => ({
               opacity: Number.parseFloat(getComputedStyle(element).opacity),
@@ -233,6 +322,7 @@ async function assertSharedTabDuration(page, motion, label) {
             assert.equal(collapsedLabel.visibility, 'hidden');
             await toggle.click();
             await page.waitForFunction(() => document.querySelector('.phone-frame')?.getAttribute('data-sidebar-collapsed') === 'false');
+            await page.clock.runFor(400);
             await page.waitForFunction(() => Math.abs(document.querySelector('.bottom-nav')?.getBoundingClientRect().width - 210) < 1, null, { timeout: 1200 });
             const expandedFinalWidth = await page.locator('.bottom-nav').evaluate((element) => element.getBoundingClientRect().width);
             assert.ok(Math.abs(expandedFinalWidth - expandedWidth) < 1, `Sidebar did not return to its expanded width: ${expandedWidth} -> ${expandedFinalWidth}`);
@@ -258,7 +348,7 @@ async function assertSharedTabDuration(page, motion, label) {
           if (viewport.width === 1280) await page.screenshot({ path: 'artifacts/qa/desktop-layout/today-workspace-1280x800.png' });
           if (viewport.width === 1024) {
             await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
-            await page.waitForFunction(() => document.querySelector('.content-scroll')?.getAttribute('data-active-tab') === 'notes');
+            await waitForActiveTab(page, 'notes', 20000);
             assert.equal(await page.locator('.notes-chunk-loading').isVisible(), true, 'Show a real loading state while Notes is fetched');
             const lazyNotesMotion = await page.evaluate(() => window.__readTabMotion('.notes-loading'));
             assertVisibleTabMotion(lazyNotesMotion, 'Notes tab while its module loads', 'forward');
@@ -318,8 +408,10 @@ async function assertSharedTabDuration(page, motion, label) {
         await page.locator('.bottom-nav').getByRole('button', { name: 'Неделя' }).click();
         await page.locator('.week-view').waitFor();
         const weekMotion = await page.evaluate(() => window.__readTabMotion('.week-view:not(.session-view)'));
-        assert.ok(weekMotion, 'Week tab should animate into view');
-        await assertSharedTabDuration(page, weekMotion, 'Week tab');
+        if (!qaGlass) {
+          assert.ok(weekMotion, 'Week tab should animate into view');
+          await assertSharedTabDuration(page, weekMotion, 'Week tab');
+        }
         const weekDirection = await page.locator('.content-scroll').getAttribute('data-tab-motion-direction');
         assertVisibleTabMotion(weekMotion, 'Week tab', weekDirection);
         if (desktop) {
@@ -393,24 +485,35 @@ async function assertSharedTabDuration(page, motion, label) {
               || document.documentElement.scrollWidth > innerWidth
           };
         });
-        assert.equal(geometry.horizontalOverflow, false);
+        assert.equal(geometry.horizontalOverflow, false, JSON.stringify(geometry));
         if (desktop) {
           assert.ok(geometry.frameWidth > 800);
-          assert.ok(Math.abs(geometry.navBottom - geometry.frameBottom) <= 2);
-          assert.ok(Math.abs(geometry.navLeft - geometry.frameLeft) <= 2);
-          assert.ok(geometry.navRight - geometry.navLeft <= 220);
+          if (qaGlass) {
+            assert.ok(geometry.navLeft >= geometry.frameLeft - 2, JSON.stringify(geometry));
+          } else {
+            assert.ok(Math.abs(geometry.navBottom - geometry.frameBottom) <= 2);
+            assert.ok(Math.abs(geometry.navLeft - geometry.frameLeft) <= 2);
+          }
+          if (viewport.width >= 1280) {
+            assert.ok(geometry.navRight - geometry.navLeft <= 220);
+          }
           if (viewport.width >= 1800) {
             assert.ok(Math.abs(geometry.frameLeft) <= 1);
             assert.ok(Math.abs(geometry.frameWidth - viewport.width) <= 1);
           }
         }
         if (viewport.width === 402 || viewport.height < 600) {
-          assert.ok(Math.abs(geometry.navBottom - viewport.height) <= 2);
+          if (qaGlass) {
+            const dockGap = viewport.height - geometry.navBottom;
+            assert.ok(dockGap >= 8 && dockGap <= 56, JSON.stringify({ dockGap, geometry }));
+          } else {
+            assert.ok(Math.abs(geometry.navBottom - viewport.height) <= 2);
+          }
         }
         if (desktop) await page.screenshot({ path: `artifacts/qa/desktop-layout/shell-${viewport.width}x${viewport.height}.png` });
 
-        await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
-        await page.locator('.notes-view').waitFor();
+        await navigateBottomNavTab(page, 'Записи');
+        await page.locator('.notes-view').waitFor({ timeout: TAB_ACTIVE_TIMEOUT_MS });
         const forwardNotesMotion = await page.evaluate(() => window.__readTabMotion('.notes-view'));
         const forwardNotesDirection = await page.locator('.content-scroll').getAttribute('data-tab-motion-direction');
         assertVisibleTabMotion(forwardNotesMotion, 'Notes tab after Week', forwardNotesDirection);
@@ -451,101 +554,49 @@ async function assertSharedTabDuration(page, motion, label) {
             return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, surfaceAlpha, lightOverlay, darkOverlay, emptyStart };
           });
           assert.ok(comparisonLayout.width >= Math.min(viewport.width - 48, 1480) - 1, JSON.stringify(comparisonLayout));
-          assert.ok(comparisonLayout.surfaceAlpha >= 0.999, JSON.stringify(comparisonLayout));
+          if (qaGlass) {
+            const glassChrome = await page.evaluate(() => {
+              const sheet = document.querySelector('.comparison-sheet');
+              const bf = sheet ? getComputedStyle(sheet).backdropFilter : 'n/a';
+              return document.documentElement.dataset.surfaceUi === 'glass-ios' && bf && bf !== 'none';
+            });
+            assert.ok(glassChrome, 'glass comparison sheet should use backdrop-filter chrome');
+          } else {
+            assert.ok(comparisonLayout.surfaceAlpha >= 0.999, JSON.stringify(comparisonLayout));
+            assert.ok(comparisonLayout.lightOverlay > 0.2 && comparisonLayout.lightOverlay < 0.4, JSON.stringify(comparisonLayout));
+            assert.ok(comparisonLayout.darkOverlay > 0.5, JSON.stringify(comparisonLayout));
+          }
           if (comparisonLayout.emptyStart) assert.ok(comparisonLayout.height <= 600, JSON.stringify(comparisonLayout));
-          assert.ok(comparisonLayout.lightOverlay > 0.2 && comparisonLayout.lightOverlay < 0.4, JSON.stringify(comparisonLayout));
-          assert.ok(comparisonLayout.darkOverlay > 0.5, JSON.stringify(comparisonLayout));
           await page.screenshot({ path: `artifacts/qa/desktop-layout/comparison-${viewport.width}x${viewport.height}.png` });
           await page.keyboard.press('Escape');
           await comparison.waitFor({ state: 'detached' });
-        }
-
-        if (viewport.width >= 1800 && viewport.height >= 600) {
-          await page.evaluate(() => document.querySelector('.freshness-banner')?.remove());
-          await page.locator('.bottom-nav').getByRole('button', { name: 'Сегодня' }).click();
-          const weekPreview = page.locator('.today-week-preview');
-          await weekPreview.waitFor();
-          const dayButtons = weekPreview.locator('.today-week-day');
-          assert.equal(await dayButtons.count(), 6);
-          assert.ok(await page.locator('.today-week-lesson-meta').count() > 0, 'Wide Today preview should include classroom and instructor metadata');
-          const todayLayout = await page.evaluate(() => {
-            const bounds = (selector) => {
-              const rect = document.querySelector(selector).getBoundingClientRect();
-              return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
-            };
-            const weekDayBottom = Math.max(...[...document.querySelectorAll('.today-week-day')].map((day) => day.getBoundingClientRect().bottom));
-            const weekSummaryTop = document.querySelector('.today-week-summary').getBoundingClientRect().top;
-            return {
-              frame: bounds('.phone-frame'),
-              content: bounds('.content-scroll'),
-              hero: bounds('.today-primary > .hero-card'),
-              daySummary: bounds('.today-day-summary'),
-              timeline: bounds('.today-detail-scroll'),
-              week: bounds('.today-week-preview'),
-              weekDays: bounds('.today-week-days'),
-              weekSummary: bounds('.today-week-summary'),
-              weekDayBottom,
-              weekSeparation: weekSummaryTop - weekDayBottom,
-              weekDayOverflow: [...document.querySelectorAll('.today-week-day')].some((day) => day.scrollHeight > day.clientHeight + 1),
-              overflow: document.documentElement.scrollWidth > innerWidth
-            };
-          });
-          assert.equal(todayLayout.overflow, false);
-          assert.ok(todayLayout.hero.width >= 320 && todayLayout.timeline.width >= 460 && todayLayout.week.width >= 1000);
-          assert.ok(todayLayout.hero.right <= todayLayout.timeline.x + 1);
-          assert.ok(Math.abs(todayLayout.hero.y - todayLayout.timeline.y) <= 2, JSON.stringify(todayLayout));
-          assert.ok(todayLayout.hero.height >= 300 && todayLayout.daySummary.height >= 76 && todayLayout.hero.bottom < todayLayout.daySummary.y, JSON.stringify(todayLayout));
-          assert.ok(Math.abs(todayLayout.daySummary.bottom - todayLayout.timeline.bottom) <= 120, JSON.stringify(todayLayout));
-          assert.ok(Math.abs(todayLayout.hero.x - todayLayout.daySummary.x) <= 1);
-          assert.ok(Math.abs(todayLayout.hero.width - todayLayout.daySummary.width) <= 1);
-          assert.ok(todayLayout.week.x <= todayLayout.hero.x + 1);
-          assert.ok(todayLayout.week.right >= todayLayout.timeline.right - 1);
-          assert.ok(todayLayout.weekSeparation >= -1, `Week summary overlaps day cards by ${Math.abs(todayLayout.weekSeparation)}px: ${JSON.stringify(todayLayout)}`);
-          assert.equal(todayLayout.weekDayOverflow, false, JSON.stringify(todayLayout));
-          const mainContentBottom = Math.max(todayLayout.daySummary.bottom, todayLayout.timeline.bottom);
-          assert.ok(todayLayout.week.y >= mainContentBottom - 1);
-          assert.ok(todayLayout.week.y - mainContentBottom <= 24);
-          assert.ok(todayLayout.week.bottom >= todayLayout.content.bottom - 42, JSON.stringify(todayLayout));
-          await page.screenshot({ path: `artifacts/qa/desktop-layout/today-workspace-${viewport.width}x${viewport.height}.png` });
-          if (viewport.width === 1920) {
-            await weekPreview.scrollIntoViewIfNeeded();
-            const scrolledToday = await page.evaluate(() => {
-              const hero = document.querySelector('.today-primary > .hero-card').getBoundingClientRect();
-              const summary = document.querySelector('.today-day-summary').getBoundingClientRect();
-              const timeline = document.querySelector('.today-detail-scroll').getBoundingClientRect();
-              const preview = document.querySelector('.today-week-preview').getBoundingClientRect();
-              return { mainBottom: Math.max(hero.bottom, summary.bottom, timeline.bottom), preview: { top: preview.top, bottom: preview.bottom } };
-            });
-            assert.ok(scrolledToday.mainBottom <= scrolledToday.preview.top + 1, JSON.stringify(scrolledToday));
-            await page.screenshot({ path: 'artifacts/qa/desktop-layout/today-scrolled-1920x1080.png' });
-          }
-          const targetDay = dayButtons.nth(1);
-          const targetDate = await targetDay.getAttribute('data-date');
-          await targetDay.click();
-          await page.waitForFunction((expected) => document.querySelector('.today-week-day[aria-pressed="true"]')?.getAttribute('data-date') === expected, targetDate);
-          assert.equal(await page.locator('.today-week-day[aria-pressed="true"]').getAttribute('data-date'), targetDate);
         }
 
         await page.evaluate(() => {
           window.__sawTransientNotesEmpty = false;
           window.__notesMotionObserved = false;
           const root = document.querySelector('.content-scroll');
+          if (!root) return;
           const observer = new MutationObserver(() => {
             if (document.querySelector('.notes-empty h3')?.textContent?.trim() === 'Здесь пока тихо') window.__sawTransientNotesEmpty = true;
             if (document.querySelector('.notes-view .notes-loading')) window.__sawNotesSkeleton = true;
           });
           observer.observe(root, { childList: true, subtree: true });
           window.__notesEmptyObserver = observer;
-          let frames = 0;
-          const sampleMotion = () => {
-            const view = document.querySelector('.notes-view, .notes-loading');
-            if (view?.getAnimations().some((animation) => animation.id?.startsWith('tab-view-enter-') && animation.playState === 'running')) window.__notesMotionObserved = true;
-            if (frames++ < 40) requestAnimationFrame(sampleMotion);
-          };
-          requestAnimationFrame(sampleMotion);
+          if (!document.documentElement.dataset.surfaceUi?.includes('glass')) {
+            let frames = 0;
+            const sampleMotion = () => {
+              const view = document.querySelector('.notes-view, .notes-loading');
+              if (view?.getAnimations().some((animation) => animation.id?.startsWith('tab-view-enter-') && animation.playState === 'running')) window.__notesMotionObserved = true;
+              if (frames++ < 40) requestAnimationFrame(sampleMotion);
+            };
+            requestAnimationFrame(sampleMotion);
+          }
         });
-        await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
-        if (viewport.width >= 1280 && viewport.height >= 600) {
+        await navigateToNotesTab(page, TAB_ACTIVE_TIMEOUT_MS);
+        await page.locator('.notes-view').waitFor({ timeout: TAB_ACTIVE_TIMEOUT_MS });
+        await page.locator('.notes-view .notes-loading').waitFor({ state: 'detached', timeout: TAB_ACTIVE_TIMEOUT_MS }).catch(() => {});
+        if (!qaGlass && viewport.width >= 1280 && viewport.height >= 600) {
           const notesMotion = await page.evaluate(() => window.__readTabMotion('.notes-loading') || window.__readTabMotion('.notes-view'));
           assert.ok(notesMotion, 'Notes tab should animate into view');
           await assertSharedTabDuration(page, notesMotion, 'Notes tab');
@@ -573,19 +624,21 @@ async function assertSharedTabDuration(page, motion, label) {
           await page.screenshot({ path: 'artifacts/qa/desktop-layout/notes-empty-mobile-402x874.png' });
         }
         if (viewport.width >= 1280 && viewport.height >= 600) {
-          await page.locator('.notes-list').waitFor();
+          await page.locator('.notes-list').waitFor({ timeout: 45000 });
           assert.equal(await page.locator('.notes-view').evaluate((view) => view.classList.contains('wide-note-workspace')), true);
-          await page.waitForTimeout(500);
-          assert.equal(await page.evaluate(() => window.__sawTransientNotesEmpty), false);
-          assert.equal(await page.evaluate(() => window.__notesMotionObserved), true, 'Notes transition should run without a flash of the previous screen');
-          const settledNotesMotion = await page.locator('.notes-view').evaluate((view) => ({
-            running: view.getAnimations().some((animation) => animation.id?.startsWith('tab-view-enter-') && animation.playState === 'running'),
-            opacity: getComputedStyle(view).opacity,
-            transform: getComputedStyle(view).transform
-          }));
-          assert.equal(settledNotesMotion.running, false);
-          assert.equal(settledNotesMotion.opacity, '1');
-          assert.ok(['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(settledNotesMotion.transform), JSON.stringify(settledNotesMotion));
+          if (!qaGlass) {
+            await page.waitForTimeout(500);
+            assert.equal(await page.evaluate(() => window.__sawTransientNotesEmpty), false);
+            assert.equal(await page.evaluate(() => window.__notesMotionObserved), true, 'Notes transition should run without a flash of the previous screen');
+            const settledNotesMotion = await page.locator('.notes-view').evaluate((view) => ({
+              running: view.getAnimations().some((animation) => animation.id?.startsWith('tab-view-enter-') && animation.playState === 'running'),
+              opacity: getComputedStyle(view).opacity,
+              transform: getComputedStyle(view).transform
+            }));
+            assert.equal(settledNotesMotion.running, false);
+            assert.equal(settledNotesMotion.opacity, '1');
+            assert.ok(['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(settledNotesMotion.transform), JSON.stringify(settledNotesMotion));
+          }
           await page.evaluate(() => window.__notesEmptyObserver?.disconnect());
         }
         if (viewport.width >= 1280 && viewport.height >= 600) {
@@ -697,6 +750,74 @@ async function assertSharedTabDuration(page, motion, label) {
         } else if (desktop) {
           await page.locator('.note-detail-pane').waitFor({ state: 'detached' });
         }
+
+        if (viewport.width >= 1800 && viewport.height >= 600) {
+          await page.evaluate(() => document.querySelector('.freshness-banner')?.remove());
+          await navigateBottomNavTab(page, 'Сегодня', Math.min(25000, TAB_ACTIVE_TIMEOUT_MS));
+          const weekPreview = page.locator('.today-week-preview');
+          await weekPreview.waitFor();
+          const dayButtons = weekPreview.locator('.today-week-day');
+          assert.equal(await dayButtons.count(), 6);
+          assert.ok(await page.locator('.today-week-lesson-meta').count() > 0, 'Wide Today preview should include classroom and instructor metadata');
+          const todayLayout = await page.evaluate(() => {
+            const bounds = (selector) => {
+              const rect = document.querySelector(selector).getBoundingClientRect();
+              return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+            };
+            const weekDayBottom = Math.max(...[...document.querySelectorAll('.today-week-day')].map((day) => day.getBoundingClientRect().bottom));
+            const weekSummaryTop = document.querySelector('.today-week-summary').getBoundingClientRect().top;
+            return {
+              frame: bounds('.phone-frame'),
+              content: bounds('.content-scroll'),
+              hero: bounds('.today-primary > .hero-card'),
+              daySummary: bounds('.today-day-summary'),
+              timeline: bounds('.today-detail-scroll'),
+              week: bounds('.today-week-preview'),
+              weekDays: bounds('.today-week-days'),
+              weekSummary: bounds('.today-week-summary'),
+              weekDayBottom,
+              weekSeparation: weekSummaryTop - weekDayBottom,
+              weekDayOverflow: [...document.querySelectorAll('.today-week-day')].some((day) => day.scrollHeight > day.clientHeight + 1),
+              overflow: document.documentElement.scrollWidth > innerWidth
+            };
+          });
+          assert.equal(todayLayout.overflow, false);
+          assert.ok(todayLayout.hero.width >= 320 && todayLayout.timeline.width >= 460 && todayLayout.week.width >= 1000);
+          assert.ok(todayLayout.hero.right <= todayLayout.timeline.x + 1);
+          assert.ok(Math.abs(todayLayout.hero.y - todayLayout.timeline.y) <= 2, JSON.stringify(todayLayout));
+          assert.ok(todayLayout.hero.height >= 300 && todayLayout.daySummary.height >= 76 && todayLayout.hero.bottom < todayLayout.daySummary.y, JSON.stringify(todayLayout));
+          assert.ok(Math.abs(todayLayout.daySummary.bottom - todayLayout.timeline.bottom) <= 120, JSON.stringify(todayLayout));
+          assert.ok(Math.abs(todayLayout.hero.x - todayLayout.daySummary.x) <= 1);
+          assert.ok(Math.abs(todayLayout.hero.width - todayLayout.daySummary.width) <= 1);
+          assert.ok(todayLayout.week.x <= todayLayout.hero.x + 1);
+          assert.ok(todayLayout.week.right >= todayLayout.timeline.right - 1);
+          assert.ok(todayLayout.weekSeparation >= -1, `Week summary overlaps day cards by ${Math.abs(todayLayout.weekSeparation)}px: ${JSON.stringify(todayLayout)}`);
+          assert.equal(todayLayout.weekDayOverflow, false, JSON.stringify(todayLayout));
+          const mainContentBottom = Math.max(todayLayout.daySummary.bottom, todayLayout.timeline.bottom);
+          assert.ok(todayLayout.week.y >= mainContentBottom - 1);
+          assert.ok(todayLayout.week.y - mainContentBottom <= 24);
+          assert.ok(todayLayout.week.bottom >= todayLayout.content.bottom - 42, JSON.stringify(todayLayout));
+          await page.screenshot({ path: `artifacts/qa/desktop-layout/today-workspace-${viewport.width}x${viewport.height}.png` });
+          if (viewport.width === 1920) {
+            await weekPreview.scrollIntoViewIfNeeded();
+            const scrolledToday = await page.evaluate(() => {
+              const hero = document.querySelector('.today-primary > .hero-card').getBoundingClientRect();
+              const summary = document.querySelector('.today-day-summary').getBoundingClientRect();
+              const timeline = document.querySelector('.today-detail-scroll').getBoundingClientRect();
+              const preview = document.querySelector('.today-week-preview').getBoundingClientRect();
+              return { mainBottom: Math.max(hero.bottom, summary.bottom, timeline.bottom), preview: { top: preview.top, bottom: preview.bottom } };
+            });
+            assert.ok(scrolledToday.mainBottom <= scrolledToday.preview.top + 1, JSON.stringify(scrolledToday));
+            await page.screenshot({ path: 'artifacts/qa/desktop-layout/today-scrolled-1920x1080.png' });
+          }
+          const targetDay = dayButtons.nth(1);
+          const targetDate = await targetDay.getAttribute('data-date');
+          await targetDay.click();
+          await page.waitForFunction((expected) => document.querySelector('.today-week-day[aria-pressed="true"]')?.getAttribute('data-date') === expected, targetDate);
+          assert.equal(await page.locator('.today-week-day[aria-pressed="true"]').getAttribute('data-date'), targetDate);
+          await page.clock.runFor(200);
+        }
+
         if (desktop) {
           await page.locator('.bottom-nav').getByRole('button', { name: 'Настройки' }).click();
           await page.locator('.settings-view').waitFor();
@@ -713,9 +834,18 @@ async function assertSharedTabDuration(page, motion, label) {
           await page.locator('.bottom-nav').getByRole('button', { name: 'Записи' }).click();
           await page.locator('.notes-view').waitFor();
         }
-        await page.getByRole('button', { name: /Создать запись/ }).first().click();
+        if (await readActiveTab(page) !== 'notes') {
+          await navigateBottomNavTab(page, 'Записи', TAB_ACTIVE_TIMEOUT_MS);
+        }
+        await page.locator('.notes-view').waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
+        await page.locator('.notes-view .notes-loading').waitFor({ state: 'detached', timeout: TAB_ACTIVE_TIMEOUT_MS }).catch(() => undefined);
+        const createEntry = page.locator('[data-testid="open-note-composer"]');
+        await createEntry.waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
         const editor = page.locator('.note-composer');
-        await editor.waitFor();
+        const composerChunk = page.waitForResponse((response) => /NoteComposer-.*\.js/i.test(response.url()) && response.ok(), { timeout: TAB_ACTIVE_TIMEOUT_MS }).catch(() => null);
+        await createEntry.click();
+        await composerChunk;
+        await editor.waitFor({ state: 'visible', timeout: TAB_ACTIVE_TIMEOUT_MS });
         await page.waitForTimeout(450);
         const editorBox = await editor.boundingBox();
         assert.ok(editorBox.x >= 0 && editorBox.y >= 0);

@@ -1,0 +1,70 @@
+/* Bottom sheets, composer, calendar */
+
+:root[data-surface-ui="glass-ios"] .sheet-layer,
+:root[data-surface-ui="glass-ios"] .group-picker-backdrop {
+  background: color-mix(in srgb, var(--theme-body) 32%, rgba(0, 0, 0, 0.42)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(var(--lg-saturate, 1.45)) !important;
+  backdrop-filter: blur(14px) saturate(var(--lg-saturate, 1.45)) !important;
+}
+
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .sheet-layer,
+:root[data-surface-ui="glass-ios"][data-theme-mode="light"] .group-picker-backdrop {
+  background: color-mix(in srgb, var(--theme-body) 48%, rgba(16, 24, 40, 0.22)) !important;
+}
+
+:root[data-surface-ui="glass-ios"] .group-picker-sheet,
+:root[data-surface-ui="glass-ios"] .theme-sheet,
+:root[data-surface-ui="glass-ios"] .note-composer,
+:root[data-surface-ui="glass-ios"] .smart-calendar {
+  border-radius: var(--glass-radius-sheet) var(--glass-radius-sheet) 0 0;
+  border-color: var(--glass-stroke-dark);
+  background: var(--glass-fill-strong);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-stroke);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur-chrome) + 4px)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(calc(var(--glass-blur-chrome) + 4px)) saturate(var(--glass-saturate));
+}
+
+:root[data-surface-ui="glass-ios"] .sheet-handle {
+  width: 40px;
+  height: 5px;
+  margin: 2px auto 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 58%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-stroke),
+    0 0.5px 0 rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+:root[data-surface-ui="glass-ios"] .group-picker-sheet,
+:root[data-surface-ui="glass-ios"] .theme-sheet,
+:root[data-surface-ui="glass-ios"] .note-composer {
+  padding-top: max(6px, var(--safe-top));
+}
+
+:root[data-surface-ui="glass-ios"] .theme-option,
+:root[data-surface-ui="glass-ios"] .group-picker-row {
+  border-radius: var(--lg-radius-group-inset);
+}
+
+:root[data-surface-ui="glass-ios"] .group-picker-search {
+  border-radius: var(--glass-radius-card);
+  background: color-mix(in srgb, var(--theme-control) 78%, transparent);
+  border-color: var(--glass-content-border);
+}
+
+:root[data-surface-ui="glass-ios"] .desktop-command-palette {
+  border-radius: var(--glass-radius-sheet);
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur-chrome) + 8px)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(calc(var(--glass-blur-chrome) + 8px)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-stroke);
+}
+
+:root[data-surface-ui="glass-ios"] .desktop-command-search,
+:root[data-surface-ui="glass-ios"] .desktop-command-results [role="option"]:hover,
+:root[data-surface-ui="glass-ios"] .desktop-command-results [role="option"].active {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--theme-control) 85%, transparent);
+}

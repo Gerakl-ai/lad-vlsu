@@ -1,0 +1,23 @@
+/* Apple HIG: минимальные зоны касания ~44pt */
+
+:root[data-surface-ui="glass-ios"] .header-icon-button,
+:root[data-surface-ui="glass-ios"] .week-chip,
+:root[data-surface-ui="glass-ios"] .date-step {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch {
+  min-height: 44px;
+}
+
+:root[data-surface-ui="glass-ios"] .group-picker-search,
+:root[data-surface-ui="glass-ios"] .desktop-command-search input {
+  min-height: 44px;
+  font-size: var(--lg-font-body);
+}
+
+:root[data-surface-ui="glass-ios"] .theme-option,
+:root[data-surface-ui="glass-ios"] .group-picker-row {
+  min-height: 44px;
+}

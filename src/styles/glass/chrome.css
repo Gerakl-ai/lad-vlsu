@@ -1,0 +1,50 @@
+/* Хром-слой: только навигация, sheets, command palette (не контент) */
+
+:root[data-surface-ui="glass-ios"] .glass-surface {
+  border: 1px solid var(--glass-stroke-dark);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-stroke);
+  -webkit-backdrop-filter: blur(var(--glass-blur-chrome)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur-chrome)) saturate(var(--glass-saturate));
+}
+
+/* Scroll edge под капсулой шапки (dock — в ios-shell + premium-chrome) */
+@media (max-width: 560px) {
+  :root[data-surface-ui="glass-ios"] .topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -14px;
+    height: 18px;
+    pointer-events: none;
+    z-index: 4;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--theme-panel-solid) 22%, transparent),
+      transparent
+    );
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-navigator {
+  gap: 8px;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch,
+:root[data-surface-ui="glass-ios"] .date-step {
+  border-radius: calc(var(--glass-radius-card) - 2px);
+  border-color: var(--glass-content-border);
+  background: color-mix(in srgb, var(--theme-control) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-stroke);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-surface-ui="glass-ios"] .today-date-launch::after {
+  animation: none !important;
+  opacity: 0;
+  pointer-events: none;
+}

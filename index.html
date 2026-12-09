@@ -18,25 +18,42 @@
          иначе углы срезаются дважды и по краю видны артефакты. -->
     <link rel="apple-touch-icon" href="/icons/icon-maskable-512.png" />
     <link rel="preload" href="/icons/icon-192.png" as="image" />
+    <link rel="preload" href="/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       (() => {
-        const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        const iosStandalone = window.navigator.standalone === true;
+        const standalone = window.matchMedia("(display-mode: standalone)").matches || iosStandalone;
         document.documentElement.dataset.standalone = standalone ? "true" : "false";
-        const initialViewportHeight = Math.round(window.visualViewport?.height || window.innerHeight || document.documentElement.clientHeight);
-        if (initialViewportHeight > 0) {
-          document.documentElement.style.setProperty("--app-viewport-height", `${initialViewportHeight}px`);
-          document.documentElement.style.setProperty("--visual-viewport-height", `${initialViewportHeight}px`);
-        }
+        document.documentElement.toggleAttribute("data-ios-standalone", iosStandalone);
         const allowed = new Set(["ember", "obsidian", "porcelain", "signal", "field", "midnight", "aurora", "glacier", "atelier", "custom"]);
         const themeSchema = "2026-08-ember";
         let theme = "ember";
         try {
-          if (localStorage.getItem("lad.theme-schema") !== themeSchema) {
+          const params = new URLSearchParams(location.search);
+          const urlTheme = params.get("theme");
+          const glassParam = params.get("glass");
+          if (urlTheme === "new") {
+            theme = "midnight";
+            localStorage.setItem("lad.theme", theme);
+          } else if (urlTheme && allowed.has(urlTheme)) theme = urlTheme;
+          else if (localStorage.getItem("lad.theme-schema") !== themeSchema) {
             localStorage.setItem("lad.theme-schema", themeSchema);
             localStorage.setItem("lad.theme", theme);
           } else {
             const stored = localStorage.getItem("lad.theme");
-            if (allowed.has(stored)) theme = stored;
+            if (stored === "new") {
+              theme = "midnight";
+              localStorage.setItem("lad.theme", theme);
+            } else if (stored && allowed.has(stored)) theme = stored;
+          }
+          if (glassParam === "1" || glassParam === "true") {
+            localStorage.setItem("lad.surface.design", "glass-ios");
+            document.documentElement.dataset.surfaceUi = "glass-ios";
+          } else if (glassParam === "0" || glassParam === "false") {
+            localStorage.setItem("lad.surface.design", "classic");
+          } else if (localStorage.getItem("lad.surface.design") === "glass-ios" || localStorage.getItem("lad.experiment.glass") === "1") {
+            document.documentElement.dataset.surfaceUi = "glass-ios";
           }
         } catch {}
         document.documentElement.dataset.theme = theme;
@@ -48,6 +65,7 @@
         document.documentElement.dataset.themeMode = lightMode ? "light" : "dark";
         document.documentElement.style.colorScheme = custom?.mode || (lightMode ? "light" : "dark");
         const colors = {
+          new: "#0a0e14",
           ember: "#f5eee5",
           obsidian: "#05070a",
           porcelain: "#eef2f7",
@@ -84,8 +102,8 @@
         --safe-bottom: env(safe-area-inset-bottom, 0px);
         --safe-left: env(safe-area-inset-left, 0px);
         --safe-right: env(safe-area-inset-right, 0px);
-        --app-viewport-height: 100dvh;
-        --visual-viewport-height: 100dvh;
+        --app-viewport-height: 100vh;
+        --visual-viewport-height: 100vh;
         --visual-viewport-offset-top: 0px;
         --launch-bg: #f5eee5;
         --launch-panel: rgba(255, 250, 244, 0.9);
@@ -97,6 +115,16 @@
         --launch-status: var(--launch-bg);
       }
 
+      :root[data-theme="new"] {
+        --launch-bg: #0a0e14;
+        --launch-panel: rgba(18, 24, 34, 0.88);
+        --launch-line: rgba(186, 214, 255, 0.18);
+        --launch-text: #f2f6fc;
+        --launch-muted: #9aa8bc;
+        --launch-accent: #64d2ff;
+        --launch-signal: #ff453a;
+      }
+
       :root[data-theme="ember"] {
         --launch-bg: #f5eee5;
         --launch-panel: rgba(255, 250, 244, 0.9);
@@ -105,6 +133,19 @@
         --launch-muted: #71655c;
         --launch-accent: #c9602d;
         --launch-signal: #2f7d78;
+      }
+
+      @supports (height: 100dvh) {
+        :root {
+          --app-viewport-height: 100dvh;
+          --visual-viewport-height: 100dvh;
+        }
+      }
+
+      /* У установленного приложения нет панелей Safari. Большой viewport
+         удерживает оболочку на весь экран, пока WebKit уточняет текущую высоту. */
+      :root[data-ios-standalone] {
+        --app-viewport-height: 100vh;
       }
 
       :root[data-theme="porcelain"] {
@@ -200,7 +241,7 @@
         height: var(--app-viewport-height);
         background: var(--launch-bg);
         color: var(--launch-text);
-        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: "Onest", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         -webkit-font-smoothing: antialiased;
       }
 
@@ -449,7 +490,15 @@
         window.addEventListener("unhandledrejection", () => showRecovery("Запуск прервался. Сохранённые данные не пострадали."));
         window.setTimeout(() => {
           const controls = showRecovery("Приложение запускается слишком долго. Восстанавливаем файлы интерфейса…");
-          if (!controls || !navigator.onLine) return;
+          if (!controls) return;
+          if (!navigator.onLine) {
+            if (navigator.serviceWorker?.controller) {
+              window.location.reload();
+              return;
+            }
+            controls.message.textContent = "Нет сети. Откройте приложение после того, как оно хотя бы раз загрузилось онлайн.";
+            return;
+          }
           const recoveryKey = `lad.auto-recovery:${release}`;
           try {
             if (sessionStorage.getItem(recoveryKey)) return;
