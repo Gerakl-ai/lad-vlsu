@@ -4179,11 +4179,6 @@ button.day-title > svg {
 }
 
 .bottom-nav {
-  --nav-track-pad-l: max(10px, var(--safe-left));
-  --nav-track-pad-r: max(10px, var(--safe-right));
-  --nav-track-gap: 2px;
-  --nav-track-width: calc(100% - var(--nav-track-pad-l) - var(--nav-track-pad-r));
-  --nav-slot-width: calc((var(--nav-track-width) - 3 * var(--nav-track-gap)) / 4);
   position: relative;
   flex: 0 0 var(--nav-total-height);
   width: 100%;
@@ -4192,10 +4187,10 @@ button.day-title > svg {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: var(--nav-bar-height);
   align-content: start;
-  gap: var(--nav-track-gap);
+  gap: 2px;
   height: var(--nav-total-height);
   min-height: var(--nav-total-height);
-  padding: 6px var(--nav-track-pad-r) var(--nav-dock-bottom) var(--nav-track-pad-l);
+  padding: 6px max(10px, var(--safe-right)) var(--nav-dock-bottom) max(10px, var(--safe-left));
   background:
     linear-gradient(180deg, rgba(var(--accent-rgb), 0.14), transparent 40%),
     linear-gradient(180deg, #0c1622, #05070a);
@@ -4223,7 +4218,7 @@ button.day-title > svg {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 6px var(--nav-track-pad-r) var(--nav-dock-bottom) var(--nav-track-pad-l);
+  inset: 6px max(10px, var(--safe-right)) var(--nav-dock-bottom) max(10px, var(--safe-left));
   border: 1px solid rgba(var(--accent-soft-rgb), 0.16);
   border-radius: 28px;
   background: color-mix(in srgb, var(--theme-panel-solid) 76%, transparent);
@@ -4232,15 +4227,12 @@ button.day-title > svg {
 }
 
 .nav-selection {
-  position: relative;
+  position: absolute;
   z-index: 0;
-  grid-row: 1;
-  grid-column: 1;
-  align-self: center;
-  justify-self: stretch;
-  width: auto;
+  top: 9px;
+  left: calc(max(10px, var(--safe-left)) + 2px);
+  width: calc((100% - max(10px, var(--safe-left)) - max(10px, var(--safe-right)) - 6px) / 4 - 4px);
   height: calc(var(--nav-bar-height) - 6px);
-  margin-block: 3px;
   border: 1px solid color-mix(in srgb, rgba(var(--accent-rgb), 0.52) 72%, rgba(255, 255, 255, 0.42));
   border-radius: 23px;
   background:
@@ -4253,9 +4245,9 @@ button.day-title > svg {
     0 9px 24px rgba(var(--accent-rgb), .13);
   -webkit-backdrop-filter: blur(14px) saturate(1.22);
   backdrop-filter: blur(14px) saturate(1.22);
-  transform: none;
-  transition: grid-column .42s cubic-bezier(.2,.86,.24,1), border-color .24s ease, filter .24s ease;
-  will-change: filter;
+  transform: translate3d(0,0,0);
+  transition: transform .42s cubic-bezier(.2,.86,.24,1), border-color .24s ease, filter .24s ease;
+  will-change: transform, filter;
   pointer-events: none;
   animation: nav-capsule-glow 4.2s ease-in-out infinite;
   overflow: hidden;
@@ -4273,16 +4265,9 @@ button.day-title > svg {
   animation: nav-selection-prism .5s cubic-bezier(.2,.78,.2,1) both;
 }
 
-.bottom-nav[data-active-index="1"] .nav-selection { grid-column: 2; }
-.bottom-nav[data-active-index="2"] .nav-selection { grid-column: 3; }
-.bottom-nav[data-active-index="3"] .nav-selection { grid-column: 4; }
-
-@media not all and (min-width: 1280px) and (min-height: 600px) {
-  .bottom-nav > button:nth-child(2) { grid-column: 1; grid-row: 1; }
-  .bottom-nav > button:nth-child(3) { grid-column: 2; grid-row: 1; }
-  .bottom-nav > button:nth-child(4) { grid-column: 3; grid-row: 1; }
-  .bottom-nav > button:nth-child(5) { grid-column: 4; grid-row: 1; }
-}
+.bottom-nav[data-active-index="1"] .nav-selection { transform: translate3d(calc(100% + 6px),0,0); }
+.bottom-nav[data-active-index="2"] .nav-selection { transform: translate3d(calc(200% + 12px),0,0); }
+.bottom-nav[data-active-index="3"] .nav-selection { transform: translate3d(calc(300% + 18px),0,0); }
 
 .bottom-nav button {
   position: relative;
