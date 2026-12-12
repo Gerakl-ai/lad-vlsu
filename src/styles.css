@@ -1864,45 +1864,56 @@ select,
 .timeline-card {
   position: relative;
   --timeline-inset-x: 15px;
-  --lesson-time-col: 64px;
   --route-dot-size: 18px;
-  --lesson-rail-gap: 11px;
-  --timeline-left: calc(var(--timeline-inset-x) + var(--lesson-time-col) + var(--lesson-rail-gap) + var(--route-dot-size) / 2);
-  --timeline-top: 78px;
+  --lesson-rail-gap: 12px;
+  /* Кольцо вокруг точки не должно заходить в колонку времени. */
+  --route-cutout: min(7px, max(4px, calc(var(--lesson-rail-gap) - 4px)));
   padding: 0 var(--timeline-inset-x);
   overflow: hidden;
 }
 
-.timeline-card::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--timeline-left) - 1.5px);
-  top: var(--timeline-top);
-  bottom: 24px;
-  width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(var(--ruby), var(--blue) 55%, rgba(var(--accent-soft-rgb), 0.34));
-  background-size: 100% 220%;
-  box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.42);
-  animation: timeline-route-flow 5s linear infinite;
+.timeline-card:not(.skeleton-list) {
+  display: grid;
+  grid-template-columns: max-content var(--route-dot-size) minmax(0, 1fr) max-content;
+  column-gap: var(--lesson-rail-gap);
+  align-items: start;
 }
 
-.timeline-card::after {
+.timeline-card::before,
+.timeline-card::after,
+.lesson-row-button::before {
+  content: none;
+  display: none;
+}
+
+.lesson-row::before,
+.timeline-gap::before {
   content: "";
-  position: absolute;
-  left: calc(var(--timeline-left) - 16px);
-  top: var(--timeline-top);
-  bottom: 24px;
-  width: 31px;
-  background: linear-gradient(180deg, rgba(var(--signal-deep-rgb), 0.1), rgba(var(--accent-rgb), 0.14), transparent);
-  filter: blur(12px);
+  grid-column: 2;
+  grid-row: 1 / -1;
+  justify-self: center;
+  align-self: stretch;
+  width: 2px;
+  min-width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(var(--ruby), var(--blue) 55%, rgba(var(--accent-soft-rgb), 0.34));
+  z-index: 0;
   pointer-events: none;
-  animation: timeline-aura 4.4s ease-in-out infinite;
+}
+
+.timeline-gap::before {
+  grid-row: 1;
+}
+
+.timeline-card.skeleton-list::before,
+.timeline-card.skeleton-list::after {
+  display: none;
 }
 
 .timeline-summary {
   position: relative;
   z-index: 1;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -1940,9 +1951,17 @@ select,
 
 .lesson-row {
   position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto;
   border-bottom: 1px solid rgba(var(--accent-soft-rgb), 0.11);
   animation: row-in 0.5s cubic-bezier(.2,.8,.2,1) both;
   z-index: 1;
+}
+
+.lesson-row:has(.lesson-detail) {
+  grid-template-rows: auto auto;
 }
 
 .lesson-row:last-child {
@@ -1952,10 +1971,12 @@ select,
 .lesson-row-button {
   width: 100%;
   display: grid;
-  grid-template-columns: var(--lesson-time-col) var(--route-dot-size) minmax(0, 1fr) minmax(28px, max-content);
+  grid-column: 1 / -1;
+  grid-row: 1;
+  grid-template-columns: subgrid;
   grid-template-rows: auto auto;
   align-items: start;
-  gap: 7px var(--lesson-rail-gap);
+  row-gap: 7px;
   min-height: 94px;
   padding: 16px 0 14px;
   color: inherit;
@@ -1975,9 +1996,15 @@ select,
   transform: scale(0.992);
 }
 
+.lesson-time {
+  min-width: max-content;
+  padding-right: 2px;
+}
+
 .lesson-time strong,
 .lesson-time span {
   display: block;
+  white-space: nowrap;
   font-size: 17px;
   line-height: 1.28;
   font-weight: 900;
@@ -2028,7 +2055,7 @@ select,
   border-radius: 50%;
   color: var(--text);
   background: var(--surface-strong);
-  box-shadow: 0 0 0 8px var(--theme-panel-solid);
+  box-shadow: 0 0 0 var(--route-cutout) var(--theme-panel-solid);
 }
 
 .route-dot::after {
@@ -2044,7 +2071,7 @@ select,
   border-color: white;
   color: white;
   background: var(--blue);
-  box-shadow: 0 0 0 8px var(--theme-panel-solid), 0 0 28px rgba(var(--accent-rgb), 0.78);
+  box-shadow: 0 0 0 var(--route-cutout) var(--theme-panel-solid), 0 0 28px rgba(var(--accent-rgb), 0.78);
   animation: route-current 1.8s ease-in-out infinite;
 }
 
@@ -2052,7 +2079,7 @@ select,
   border-color: var(--cyan);
   color: var(--ice);
   background: rgba(var(--accent-rgb), 0.65);
-  box-shadow: 0 0 0 8px var(--theme-panel-solid), 0 0 20px rgba(var(--accent-rgb), 0.5);
+  box-shadow: 0 0 0 var(--route-cutout) var(--theme-panel-solid), 0 0 20px rgba(var(--accent-rgb), 0.5);
 }
 
 .past .route-dot {
@@ -2061,7 +2088,7 @@ select,
   background:
     radial-gradient(circle at 34% 28%, rgba(255,255,255,0.78), transparent 25%),
     linear-gradient(135deg, var(--ruby), var(--coral));
-  box-shadow: 0 0 0 8px var(--theme-panel-solid), 0 0 22px rgba(var(--signal-deep-rgb), 0.54);
+  box-shadow: 0 0 0 var(--route-cutout) var(--theme-panel-solid), 0 0 22px rgba(var(--signal-deep-rgb), 0.54);
 }
 
 .past .route-dot::after {
@@ -2205,7 +2232,9 @@ select,
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin: 0 0 16px calc(var(--timeline-left) + var(--route-dot-size) / 2 + 10px);
+  grid-column: 3 / -1;
+  grid-row: 2;
+  margin: 0 0 16px;
   padding-right: 12px;
 }
 
@@ -4896,10 +4925,6 @@ button.day-title > svg {
     font-size: 14px;
   }
 
-  .timeline-card {
-    --lesson-time-col: 56px;
-  }
-
   .lesson-row-button {
     min-height: 88px;
   }
@@ -5278,9 +5303,8 @@ button.day-title > svg {
 
   .today-detail-scroll .timeline-card {
     --timeline-inset-x: 12px;
-    --lesson-time-col: 48px;
     --route-dot-size: 16px;
-    --lesson-rail-gap: 8px;
+    --lesson-rail-gap: 10px;
   }
 
   .today-detail-scroll .timeline-summary {
@@ -5292,8 +5316,6 @@ button.day-title > svg {
   }
 
   .today-detail-scroll .lesson-row-button {
-    grid-template-columns: var(--lesson-time-col) var(--route-dot-size) minmax(0, 1fr) 20px;
-    gap: 6px var(--lesson-rail-gap);
     min-height: 78px;
     padding: 12px 0 11px;
   }
@@ -5792,6 +5814,8 @@ button.day-title > svg {
 .progress-track span,
 .next-icon svg,
 .focus-note-icon svg,
+.lesson-row::before,
+.timeline-gap::before,
 .timeline-card::before,
 .timeline-card::after,
 .week-toolbar::before,
@@ -6065,16 +6089,22 @@ button.day-title > svg {
    но она должна быть видна там, где происходит, иначе день не читается. */
 .timeline-gap {
   position: relative;
-  display: flex;
+  z-index: 1;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto;
   align-items: center;
   margin: 0;
-  padding: 7px 0 7px var(--timeline-left);
+  padding: 7px 0;
   color: var(--muted);
   font-size: 10.5px;
   font-weight: 700;
 }
 
 .timeline-gap span {
+  grid-column: 3;
+  justify-self: start;
   position: relative;
   z-index: 1;
   padding: 2px 8px;
@@ -7650,6 +7680,8 @@ button.day-title > svg {
 :root[data-visual-quality="lite"] .day-block::after,
 :root[data-visual-quality="lite"] .week-map-day.active::after,
 :root[data-visual-quality="lite"] .week-map-bar span,
+:root[data-visual-quality="lite"] .lesson-row::before,
+:root[data-visual-quality="lite"] .timeline-gap::before,
 :root[data-visual-quality="lite"] .timeline-card::before,
 :root[data-visual-quality="lite"] .timeline-card::after,
 :root[data-visual-quality="lite"] .current .route-dot,

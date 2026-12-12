@@ -50,12 +50,11 @@
 
 @media (max-width: 480px) {
   :root[data-surface-ui="glass-ios"] .timeline-card {
-    --lesson-time-col: 50px;
-    --lesson-rail-gap: 8px;
+    --lesson-rail-gap: 12px;
   }
 
   :root[data-surface-ui="glass-ios"] .lesson-row-button {
-    gap: 6px var(--lesson-rail-gap);
+    row-gap: 6px;
     padding-block: 10px;
     min-height: 48px;
   }

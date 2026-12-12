@@ -54,8 +54,8 @@
   animation: none !important;
 }
 
-:root[data-surface-ui="glass-ios"] .timeline-card::before {
-  animation: none !important;
+:root[data-surface-ui="glass-ios"] .lesson-row::before,
+:root[data-surface-ui="glass-ios"] .timeline-gap::before {
   width: 2px !important;
   box-shadow: none !important;
   background: linear-gradient(
@@ -66,6 +66,7 @@
   ) !important;
 }
 
+:root[data-surface-ui="glass-ios"] .timeline-card::before,
 :root[data-surface-ui="glass-ios"] .timeline-card::after {
   display: none !important;
   content: none !important;

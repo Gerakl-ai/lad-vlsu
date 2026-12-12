@@ -50,20 +50,24 @@
     height: calc(100% - 10px) !important;
     width: var(--lg-nav-slot) !important;
     box-sizing: border-box;
-    border: 0.5px solid color-mix(in srgb, var(--glass-stroke) 88%, transparent) !important;
+    border: 0 !important;
     border-radius: var(--lg-radius-dock-inner) !important;
     background:
-      linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
-      linear-gradient(335deg, rgba(255, 255, 255, 0.06) 0%, transparent 38%),
-      color-mix(in srgb, var(--text) 13%, transparent) !important;
+      linear-gradient(165deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+      color-mix(in srgb, #05070c 58%, transparent) !important;
     box-shadow:
-      inset 0 1px 0 var(--lg-specular-top),
-      inset 0 -0.5px 0 var(--glass-stroke-dark),
-      0 6px 16px rgba(0, 0, 0, 0.14) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(1.35) brightness(1.06);
-    backdrop-filter: blur(10px) saturate(1.35) brightness(1.06);
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(1.05);
+    backdrop-filter: blur(18px) saturate(1.6) brightness(1.05);
     animation: none !important;
-    will-change: transform, filter;
+    will-change: transform;
+    overflow: hidden;
+  }
+
+  :root[data-surface-ui="glass-ios"][data-theme-mode="light"] .nav-selection {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.34) 100%) !important;
   }
 
   :root[data-surface-ui="glass-ios"] .nav-selection i {
@@ -102,8 +106,14 @@
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav button.active {
-    color: var(--text) !important;
+    color: rgb(var(--accent-rgb)) !important;
     text-shadow: none !important;
+  }
+
+  :root[data-surface-ui="glass-ios"] .bottom-nav button.active .nav-label {
+    font-weight: 900;
+    opacity: 1;
+    color: rgb(var(--accent-rgb));
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav .nav-label {
@@ -132,8 +142,8 @@
   }
 
   :root[data-surface-ui="glass-ios"] .bottom-nav button.active .nav-icon {
-    transform: none;
-    filter: none !important;
+    transform: scale(1.08);
+    filter: none;
     animation: none !important;
   }
 

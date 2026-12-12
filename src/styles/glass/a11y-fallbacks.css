@@ -25,7 +25,12 @@
   }
 }
 
-:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .topbar,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .nav-selection i {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  opacity: 0;
+}
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .bottom-nav,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .group-picker-sheet,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .theme-sheet,

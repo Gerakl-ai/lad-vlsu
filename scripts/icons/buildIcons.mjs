@@ -21,8 +21,26 @@ import process from "node:process";
 
 const CANVAS = 512;
 
-const BRAND = { r: 0xc9, g: 0x60, b: 0x2d };
-const INK = { r: 0xf7, g: 0xef, b: 0xe6 };
+const TOP = { r: 0x31, g: 0x47, b: 0x8f };
+const BOTTOM = { r: 0x07, g: 0x09, b: 0x14 };
+const GLOW = { r: 0xc5, g: 0xd4, b: 0xff };
+const INK = { r: 0xf4, g: 0xf7, b: 0xff };
+
+function backgroundColor(px, py) {
+  const t = Math.min(1, Math.max(0, (px * 0.35 + py) / (CANVAS * 1.35)));
+  const base = {
+    r: TOP.r + (BOTTOM.r - TOP.r) * t,
+    g: TOP.g + (BOTTOM.g - TOP.g) * t,
+    b: TOP.b + (BOTTOM.b - TOP.b) * t
+  };
+  const glow = Math.max(0, 1 - Math.hypot(px - 168, py - 120) / 290);
+  const alpha = glow * glow * 0.55;
+  return {
+    r: base.r + (GLOW.r - base.r) * alpha,
+    g: base.g + (GLOW.g - base.g) * alpha,
+    b: base.b + (GLOW.b - base.b) * alpha
+  };
+}
 
 /** Дробь: числитель сверху, дробная черта, знаменатель снизу. */
 const BARS = [
@@ -78,7 +96,7 @@ function renderIcon({ size, backgroundRadius, markScale = 1, monochrome = false 
 
       if (backgroundRadius !== null) {
         const bg = coverage(roundedRectDistance(px, py, 0, 0, CANVAS, CANVAS, backgroundRadius));
-        blend(pixels, offset, monochrome ? INK : BRAND, bg);
+        blend(pixels, offset, monochrome ? INK : backgroundColor(px, py), bg);
       }
 
       for (const bar of BARS) {

@@ -1,13 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Лад ВлГУ">
   <title>Лад ВлГУ</title>
   <!--
-    Знак построен на том, что есть только в этом предмете: учебная неделя ВлГУ
-    делится на числитель и знаменатель. Три строки расписания разной длины,
-    разделённые чертой, читаются и как дробь, и как расписание.
-    Геометрия намеренно крупная: знак должен оставаться различимым на 16 px.
+    Знак: числитель, черта недели и знаменатель. Фон — ночной синий стекла,
+    чтобы иконка на рабочем столе совпадала с тёмным интерфейсом.
+    Геометрия крупная: знак должен читаться на 16 px.
   -->
-  <rect width="512" height="512" rx="114" fill="#c9602d"/>
-  <g fill="#f7efe6">
+  <defs>
+    <linearGradient id="lad-icon-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#31478f"/>
+      <stop offset="0.48" stop-color="#18244f"/>
+      <stop offset="1" stop-color="#070914"/>
+    </linearGradient>
+    <radialGradient id="lad-icon-glow" cx="32%" cy="22%" r="58%">
+      <stop offset="0" stop-color="#c5d4ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c5d4ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="url(#lad-icon-bg)"/>
+  <rect width="512" height="512" rx="114" fill="url(#lad-icon-glow)"/>
+  <g fill="#f4f7ff">
     <rect x="172" y="160" width="168" height="48" rx="24"/>
     <rect x="116" y="242" width="280" height="28" rx="14"/>
     <rect x="200" y="304" width="112" height="48" rx="24"/>
