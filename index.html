@@ -141,15 +141,11 @@
         }
       }
 
-      /* iOS PWA: 100vh уезжает под home indicator — только dvh/svh или JS-замер. */
+      /* Домашний экран без панелей Safari. 100svh резервирует их высоту и
+         оставляет пустую полосу под таб-баром. Большой viewport заполняет экран;
+         индикатор дома закрывает отступ самого таб-бара. */
       :root[data-ios-standalone] {
-        --app-viewport-height: 100dvh;
-      }
-
-      @supports (height: 100svh) {
-        :root[data-ios-standalone] {
-          --app-viewport-height: 100svh;
-        }
+        --app-viewport-height: 100vh;
       }
 
       :root[data-theme="porcelain"] {

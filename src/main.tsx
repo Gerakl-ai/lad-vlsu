@@ -40,11 +40,10 @@ function commitAppViewportHeight() {
   keyboardOpen = nextKeyboardOpen;
   if (!keyboardOpen && visualHeight > 0) stableViewportHeights[orientation] = visualHeight;
   const iosStandalone = root.hasAttribute("data-ios-standalone");
+  // PWA на iPhone: не подменять высоту коротким visualViewport.
+  // Иначе на холодном старте под таб-баром остаётся пустая полоса.
   if (keyboardOpen && stableHeight > 0 && !iosStandalone) {
     root.style.setProperty("--app-viewport-height", `${stableHeight}px`);
-  } else if (iosStandalone && visualHeight > 0) {
-    // WebKit PWA: подгоняем оболочку под видимую высоту, иначе низ (таб-бар) уезжает за экран.
-    root.style.setProperty("--app-viewport-height", `${visualHeight}px`);
   } else {
     root.style.removeProperty("--app-viewport-height");
   }

@@ -188,6 +188,12 @@ node scripts/qa-desktop-surfaces.cjs
 - **Сделано в волне:** офлайн SW (preload 150 ms), offline reload в shell; якорный календарный день; гонка учебного календаря; Notes preload/motion/1024 loading; sidebar rail centering; метрика weekColumns в surfaces QA; Onest self-host; liquid glass nav + retap; personalEvents/pageshow/vitest threads.
 - **Evidence (финальный прогон):** `node --check public/sw.js` 0; `tsc --noEmit` 0; vitest **610/610**; `vite build` 0 (после очистки `dist`); preview :4173 → `qa-lesson-selection` 0, `qa-study-periods` 0, `qa-university-cache-race` 0; ранее в сессии `qa-desktop-layout` exit 0.
 
+### Critic to Creator (холодный низ экрана, 13.12.2026)
+
+- **Критик:** 9 декабря оболочку iOS PWA перевели с большого viewport на 100svh и короткий visualViewport. На домашнем экране панели Safari нет, поэтому под таб-баром остаётся пустая полоса около 100px, а последняя строка пары попадает в этот зазор.
+- **Креатор:** вернуть 100vh для установленного приложения и не записывать короткий visualViewport в высоту оболочки. Отступ таб-бара по safe-area остаётся.
+- **Evidence:** телефон 390x844, glass, visualViewport 700 при innerHeight 844: оболочка 844, зазор под таб-баром 10px, последняя пара на 13px выше таб-бара. Неделя и Настройки: зазор 10px, горизонтального переполнения нет. 1440x900: рамка 900, боковая навигация. `qa-ios-cold-viewport` launchHeight 852, nav 852, клавиатура не сдвигает навигацию. `tsc --noEmit` 0. Реальный iPhone не проверялся.
+
 ---
 
 ## Критик раунд 2 gate 09.12.2026
