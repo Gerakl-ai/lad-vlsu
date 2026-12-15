@@ -189,25 +189,42 @@
 .mini-lesson-teacher-full {
   display: block;
   margin-top: 2px;
-  color: var(--text);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.35;
 }
 
-.mini-lesson-teacher-button {
+.mini-lesson-teacher-full-button {
   appearance: none;
   border: 0;
   padding: 0;
+  margin-top: 2px;
   background: transparent;
-  color: inherit;
+  color: var(--muted);
   font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted) 42%, transparent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
-.mini-lesson-teacher-button:focus-visible {
+.mini-lesson-teacher-full-button:hover {
+  color: color-mix(in srgb, var(--muted) 70%, var(--cyan));
+  text-decoration-color: color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+
+.mini-lesson-teacher-full-button:active {
+  color: var(--cyan);
+}
+
+.mini-lesson-teacher-full-button:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 
 @media (max-width: 560px) {

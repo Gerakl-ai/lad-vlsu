@@ -2297,23 +2297,7 @@ function WeekView({
                         <small className="mini-lesson-meta">
                           <span>{[change && choice !== "all" ? "Дистант" : view.room, view.kind].filter(Boolean).join(" · ") || "ВлГУ"}</span>
                           {view.teacher ? (
-                            <span
-                              className="mini-lesson-teacher mini-lesson-teacher-button"
-                              role="link"
-                              tabIndex={0}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onOpenTeachers(view.teacher?.split(" / ")[0]);
-                              }}
-                              onKeyDown={(event) => {
-                                if (event.key !== "Enter" && event.key !== " ") return;
-                                event.preventDefault();
-                                event.stopPropagation();
-                                onOpenTeachers(view.teacher?.split(" / ")[0]);
-                              }}
-                            >
-                              {view.teacher}
-                            </span>
+                            <span className="mini-lesson-teacher">{view.teacher}</span>
                           ) : <span className="mini-lesson-teacher">Преподаватель не указан</span>}
                           {(lesson.variants?.length ?? 0) > 1 && <span className="lesson-choice-hint">{formatVariantCount(lesson.variants?.length ?? 0)} · выбрать</span>}
                           {change && <span className="lesson-change">{change}</span>}
@@ -2326,7 +2310,11 @@ function WeekView({
                           {view.teacher && (
                             <Suspense fallback={null}>
                               <div className="mini-lesson-actions">
-                                <LazyTeacherFullName label={view.teacher.split(" / ")[0]} active={expanded} />
+                                <LazyTeacherFullName
+                                  label={view.teacher.split(" / ")[0]}
+                                  active={expanded}
+                                  onOpen={onOpenTeachers}
+                                />
                               </div>
                             </Suspense>
                           )}
