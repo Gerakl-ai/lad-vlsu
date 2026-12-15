@@ -8,6 +8,7 @@
   :root[data-surface-ui="glass-ios"] .note-composer,
   :root[data-surface-ui="glass-ios"] .smart-calendar,
   :root[data-surface-ui="glass-ios"] .comparison-sheet,
+  :root[data-surface-ui="glass-ios"] .teacher-sheet,
   :root[data-surface-ui="glass-ios"] .desktop-command-palette,
   :root[data-surface-ui="glass-ios"] .hero-sigil {
     -webkit-backdrop-filter: none !important;
@@ -35,6 +36,7 @@
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .group-picker-sheet,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .theme-sheet,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .comparison-sheet,
+:root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .teacher-sheet,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .desktop-command-palette,
 :root[data-visual-quality="lite"][data-surface-ui="glass-ios"] .hero-sigil {
   -webkit-backdrop-filter: none;

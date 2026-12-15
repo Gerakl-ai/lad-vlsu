@@ -139,3 +139,44 @@ it('keeps all nine real IEIT archives and their four unknown endings through an 
   expect(unknown).toHaveLength(4);
   expect(unknown.every((lesson) => !Object.hasOwn(lesson, 'end'))).toBe(true);
 });
+
+it('caches teacher index and schedule without treating them as group snapshots', async () => {
+  const teacherNrec = 'e0c6e4a98b0f7d15af0bf5a3ebb4a2d5';
+  const indexUrl = 'https://example.org/app/data/teachers/index.json';
+  const scheduleUrl = `https://example.org/app/data/teachers/schedule/${teacherNrec}.json`;
+  const index = {
+    schemaVersion: 1,
+    teachers: [{ nrec: teacherNrec, fio: 'Абдуллаев Низами Видади оглы', labels: ['Абдуллаев Н.В.'] }]
+  };
+  const schedule = {
+    schemaVersion: 1,
+    teacher: { nrec: teacherNrec, fio: 'Абдуллаев Низами Видади оглы' },
+    schedule: [{ type: 'Lessons', name: 'Понедельник', n1: 'лк, 119-3, ПИ-124, Базы данных' }],
+    scheduleHash: 'd'.repeat(64)
+  };
+  const background = [];
+  let response;
+  const online = worker({}, async (request) => {
+    const href = typeof request === 'string' ? request : request.url;
+    if (href === indexUrl) return json(index);
+    if (href === scheduleUrl) return json(schedule);
+    throw new Error(`unexpected ${href}`);
+  });
+  online.listeners.fetch({
+    request: new Request(scheduleUrl),
+    respondWith: (promise) => { response = promise; },
+    waitUntil: (promise) => background.push(promise)
+  });
+  expect(await (await response).json()).toEqual(schedule);
+  await Promise.all(background);
+  expect(await online.stores.get(stable).get(scheduleUrl).json()).toEqual(schedule);
+
+  online.listeners.fetch({
+    request: new Request(indexUrl),
+    respondWith: (promise) => { response = promise; },
+    waitUntil: (promise) => background.push(promise)
+  });
+  expect(await (await response).json()).toEqual(index);
+  await Promise.all(background);
+  expect(await online.stores.get(stable).get(indexUrl).json()).toEqual(index);
+});

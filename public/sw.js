@@ -62,8 +62,16 @@ async function validStaticData(response, pathname) {
       && item.schedule.some((day) => day?.type === "ExamSession" || validDatedLesson(day)
         || day?.type === "Lessons" && Object.entries(day).some(([key, value]) =>
           /^[nz][1-7]$/.test(key) && typeof value === "string" && value.trim()));
-    const id = pathname.match(/\/(?:ocr-schedule|schedule)\/([a-f\d]{32})\.json$/i)?.[1];
+    // teachers/schedule/{nrec}.json — другой формат; не путать с group schedule.
+    const id = pathname.includes("/teachers/")
+      ? null
+      : pathname.match(/\/(?:ocr-schedule|schedule)\/([a-f\d]{32})\.json$/i)?.[1];
     if (id) return snapshot(data, id);
+    if (pathname.includes("/teachers/")) {
+      return data.schemaVersion === 1
+        && (Array.isArray(data.teachers)
+          || (data.teacher && typeof data.teacher === "object" && Array.isArray(data.schedule)));
+    }
     if (pathname.endsWith("/ocr-schedule/bundle.json") || pathname.endsWith("/university-schedule.json")) {
       return data.schemaVersion === 1 && data.groups && typeof data.groups === "object"
         && Object.keys(data.groups).length > 0
