@@ -40,6 +40,17 @@ function LessonCard({ lesson }: { lesson: TeacherLesson }) {
   );
 }
 
+function pickTeacherFromHits(query: string, found: TeacherHit[]): TeacherHit | null {
+  const needle = query.trim().toLocaleLowerCase("ru-RU");
+  if (!needle) return null;
+  const exact = found.filter((hit) => hit.fio.toLocaleLowerCase("ru-RU") === needle);
+  if (exact.length === 1) return exact[0]!;
+  const byInitials = matchTeacherByInitials(query, found);
+  if (byInitials.length === 1) return byInitials[0]!;
+  if (found.length === 1) return found[0]!;
+  return null;
+}
+
 export function TeacherScheduleSheet({ quickLabels, initialQuery = "", onClose }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [hits, setHits] = useState<TeacherHit[]>([]);
@@ -51,6 +62,8 @@ export function TeacherScheduleSheet({ quickLabels, initialQuery = "", onClose }
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  /** Первый запрос с недели: сразу открыть расписание, без второго клика по списку. */
+  const autoOpenRef = useRef(initialQuery.trim().length >= 3);
 
   useEffect(() => {
     const previous = document.querySelector<HTMLButtonElement>(".week-teachers-button") ?? document.activeElement;
@@ -78,19 +91,35 @@ export function TeacherScheduleSheet({ quickLabels, initialQuery = "", onClose }
       return;
     }
     let cancelled = false;
+    const openImmediately = autoOpenRef.current;
     setBusy(true);
-    setStatus("Ищем преподавателей…");
+    setStatus(openImmediately ? "Открываем расписание…" : "Ищем преподавателей…");
     setTone("info");
     const timer = window.setTimeout(() => {
       void searchTeachers(trimmed)
         .then((found) => {
           if (cancelled) return;
+          if (openImmediately) {
+            autoOpenRef.current = false;
+            const pick = pickTeacherFromHits(trimmed, found);
+            if (pick) {
+              setSelected(pick);
+              setHits([pick]);
+              if (pick.fio.toLocaleLowerCase("ru-RU") !== trimmed.toLocaleLowerCase("ru-RU")) {
+                setQuery(pick.fio);
+              }
+              setStatus(null);
+              setTone("info");
+              return;
+            }
+          }
           setHits(found);
           setStatus(found.length ? null : "Никого не нашлось. Попробуйте фамилию без инициалов.");
           setTone("info");
         })
         .catch((error) => {
           if (cancelled) return;
+          if (openImmediately) autoOpenRef.current = false;
           setHits([]);
           setStatus(statusMessage(error));
           setTone("error");
@@ -98,7 +127,7 @@ export function TeacherScheduleSheet({ quickLabels, initialQuery = "", onClose }
         .finally(() => {
           if (!cancelled) setBusy(false);
         });
-    }, 280);
+    }, openImmediately ? 0 : 280);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
