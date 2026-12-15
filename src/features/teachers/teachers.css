@@ -1,0 +1,220 @@
+.week-teacher-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.teacher-backdrop {
+  position: fixed;
+  z-index: 55;
+  top: var(--visual-viewport-offset-top);
+  left: 0;
+  width: 100%;
+  height: var(--visual-viewport-height);
+  display: grid;
+  place-items: center;
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
+  background: rgba(6, 10, 18, .62);
+}
+
+:root[data-theme-mode="light"] .teacher-backdrop {
+  background: rgba(34, 28, 24, .28);
+}
+
+.teacher-sheet {
+  width: min(720px, 100%);
+  height: min(880px, 100%);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  color: var(--text);
+  background: linear-gradient(var(--theme-panel-solid), var(--theme-panel-solid)), var(--bg);
+  border: 1px solid var(--theme-panel-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.teacher-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+
+.teacher-header > svg {
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+.teacher-header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.teacher-header small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.teacher-header h2 {
+  font-size: 21px;
+  margin: 2px 0 0;
+  line-height: 1.2;
+}
+
+.teacher-sheet button {
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+
+.teacher-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: var(--chrome);
+}
+
+.teacher-controls {
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+.teacher-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chrome);
+}
+
+.teacher-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.teacher-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.teacher-quick button,
+.teacher-hit {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), .1);
+  font-size: 13px;
+  text-align: left;
+}
+
+.teacher-hit[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: rgba(var(--accent-rgb), .2);
+}
+
+.teacher-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 20px;
+}
+
+.teacher-day + .teacher-day {
+  margin-top: 14px;
+}
+
+.teacher-day h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.teacher-lesson {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.teacher-lesson time {
+  display: block;
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-lesson strong {
+  display: block;
+  margin: 6px 0 4px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.teacher-lesson small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.teacher-empty,
+.teacher-status {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+.teacher-status[data-tone="error"] {
+  color: var(--warning);
+}
+
+.mini-lesson-teacher-full {
+  display: block;
+  margin-top: 2px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.mini-lesson-teacher-button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mini-lesson-teacher-button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .teacher-sheet {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}

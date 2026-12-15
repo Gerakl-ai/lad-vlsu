@@ -98,6 +98,7 @@
 .comparison-week-match.is-same-subject, .comparison-week-match.is-same-room, .comparison-week-match.is-same-building { border-color: var(--green); color: var(--green); }
 .comparison-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 16px; border-top: 1px solid var(--line); }
 .comparison-footer > span { font-size: 12px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.week-teacher-actions { display: grid; gap: 8px; width: 100%; }
 .week-compare-button { display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--theme-panel-solid); font: inherit; font-size: 14px; cursor: pointer; }
 .week-compare-button span { display: flex; align-items: center; gap: 9px; }
 .week-compare-button svg { color: var(--cyan); flex-shrink: 0; }

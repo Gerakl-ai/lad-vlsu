@@ -63,6 +63,7 @@
   font-weight: var(--lg-weight-semibold);
 }
 
+:root[data-surface-ui="glass-ios"] .week-teacher-actions .week-compare-button,
 :root[data-surface-ui="glass-ios"] .week-compare-button {
   border: 0.5px solid var(--glass-content-border) !important;
   border-radius: var(--lg-radius-group-inset) !important;

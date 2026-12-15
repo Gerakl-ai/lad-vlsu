@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-15T00:00:00.000Z",
+  "teacherCount": 1,
+  "labelCount": 1,
+  "unresolvedCount": 0,
+  "teachers": [
+    {
+      "nrec": "0eeef7b62dc8bfa305aa10c115a91b0f",
+      "fio": "Шутов Антон Владимирович",
+      "labels": ["Шутов А.В."]
+    }
+  ],
+  "unresolved": []
+}

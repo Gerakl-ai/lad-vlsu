@@ -60,6 +60,20 @@ describe("Cloudflare worker", () => {
     expect(response.status).toBe(404);
   });
 
+  it("allows employee teacher schedule routes", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponseForTest([
+      { Nrec: "abc", FIO: "Шутов Антон Владимирович" }
+    ])));
+    const response = await worker.fetch(new Request("https://app.example/vlsu-api/employee/GetEmployeesCollection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://app.example" },
+      body: JSON.stringify("Шутов")
+    }), createEnv());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([{ Nrec: "abc", FIO: "Шутов Антон Владимирович" }]);
+    vi.unstubAllGlobals();
+  });
+
   it("stores and serves an atomic version 2 group snapshot", async () => {
     const snapshotKv = createSnapshotKv();
     const env = { ...createEnv(), SCHEDULE_SNAPSHOT: snapshotKv };

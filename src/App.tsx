@@ -33,6 +33,7 @@ import {
   ExternalLink,
   Grid2X2,
   GitCompareArrows,
+  GraduationCap,
   HardDrive,
   Info,
   MapPin,
@@ -156,6 +157,8 @@ const SCREEN_SWIPE_BLOCK_SELECTOR = [
 type NotesViewComponent = typeof import("./features/notes/NotesView")["NotesView"];
 const LazySmartCalendarSheet = lazy(async () => ({ default: (await import("./features/notes/SmartCalendarSheet")).SmartCalendarSheet }));
 const LazyScheduleComparisonSheet = lazy(async () => ({ default: (await import("./features/groups/ScheduleComparisonSheet")).ScheduleComparisonSheet }));
+const LazyTeacherScheduleSheet = lazy(async () => ({ default: (await import("./features/teachers/TeacherScheduleSheet")).TeacherScheduleSheet }));
+const LazyTeacherFullName = lazy(async () => ({ default: (await import("./features/teachers/TeacherFullName")).TeacherFullName }));
 
 let notesViewPromise: Promise<NotesViewComponent> | null = null;
 const loadNotesView = () => {
@@ -302,6 +305,8 @@ export function App() {
   const [groupPickerOpen, setGroupPickerOpen] = useState(() => !INITIAL_GROUP && !INITIAL_GROUP_LINK);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [teacherSheetOpen, setTeacherSheetOpen] = useState(false);
+  const [teacherSheetQuery, setTeacherSheetQuery] = useState("");
   const [calendarCreateOnOpen, setCalendarCreateOnOpen] = useState(false);
   const [calendarRequestToken, setCalendarRequestToken] = useState(0);
   const [composerRequest, setComposerRequest] = useState<NoteComposerRequest | null>(null);
@@ -809,7 +814,10 @@ export function App() {
     { id: "calendar", label: "Открыть календарь", description: "Выбрать дату, пару или событие", category: "Действие", keywords: "месяц дата планы", icon: CalendarDays, run: () => { setCalendarCreateOnOpen(false); setCalendarOpen(true); } },
     { id: "new-event", label: "Добавить событие", description: "Запланировать личное событие", category: "Действие", keywords: "календарь встреча", icon: CalendarPlus, run: () => { setCalendarCreateOnOpen(true); setCalendarOpen(true); } },
     { id: "group", label: "Сменить группу", description: "Найти расписание другой группы ВлГУ", category: "Действие", keywords: "институт выбрать группу", icon: UsersRound, run: () => setGroupPickerOpen(true) },
-    ...(selectedGroup ? [{ id: "compare", label: "Сравнить группы", description: "Сопоставить расписания двух групп", category: "Действие", keywords: "пары сравнение", icon: GitCompareArrows, run: () => setComparisonOpen(true) }] : []),
+    ...(selectedGroup ? [
+      { id: "compare", label: "Сравнить группы", description: "Сопоставить расписания двух групп", category: "Действие", keywords: "пары сравнение", icon: GitCompareArrows, run: () => setComparisonOpen(true) },
+      { id: "teachers", label: "Расписание преподавателя", description: "Поиск преподавателя ВлГУ и его пары", category: "Действие", keywords: "преподаватель препод фио", icon: GraduationCap, run: () => { setTeacherSheetQuery(""); setTeacherSheetOpen(true); } }
+    ] : []),
     { id: "refresh", label: "Обновить расписание", description: "Проверить свежие данные ВлГУ", category: "Действие", keywords: "синхронизация сеть", icon: RefreshCw, run: () => { void refreshSchedule(); } },
     { id: "theme", label: "Сменить тему", description: "Открыть галерею оформления", category: "Действие", keywords: "цвета дизайн", icon: Palette, run: () => setThemeSheetOpen(true) }
   ];
@@ -960,7 +968,7 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <section className="phone-frame" data-sidebar-collapsed={desktopSidebarCollapsed ? "true" : "false"} aria-label={`${selectedGroup?.name ?? "ВлГУ"} расписание`} inert={comparisonOpen || undefined}>
+      <section className="phone-frame" data-sidebar-collapsed={desktopSidebarCollapsed ? "true" : "false"} aria-label={`${selectedGroup?.name ?? "ВлГУ"} расписание`} inert={comparisonOpen || teacherSheetOpen || undefined}>
         <div className="ambient-grid" />
         <div className="light-sweep" />
         <MotionScene />
@@ -1074,13 +1082,22 @@ export function App() {
               onOpenCalendar={() => { setCalendarCreateOnOpen(false); setCalendarOpen(true); }}
               onSelectDate={showScheduleDate}
               onCompareGroups={() => setComparisonOpen(true)}
+              onOpenTeachers={(query = "") => {
+                setTeacherSheetQuery(query);
+                setTeacherSheetOpen(true);
+              }}
               onCreateLessonNote={openLessonComposer}
               validFrom={schedule?.validFrom}
               validThrough={schedule?.validThrough}
             />
           )}
 
-          {isScheduleUnavailable && activeTab === "week" && selectedGroup && <CompareGroupsButton onClick={() => setComparisonOpen(true)} />}
+          {isScheduleUnavailable && activeTab === "week" && selectedGroup && (
+            <div className="week-teacher-actions">
+              <CompareGroupsButton onClick={() => setComparisonOpen(true)} />
+              <TeachersButton onClick={() => { setTeacherSheetQuery(""); setTeacherSheetOpen(true); }} />
+            </div>
+          )}
 
           {activeTab === "notes" && (
             NotesView ? (
@@ -1160,6 +1177,18 @@ export function App() {
           </section></div>, document.body)}>
           <LazyScheduleComparisonSheet group={selectedGroup} schedule={schedule} initialDate={selectedDate}
             getLessonChoice={getLessonChoice} onClose={() => setComparisonOpen(false)} />
+        </Suspense>}
+        {teacherSheetOpen && <Suspense fallback={createPortal(
+          <div className="teacher-backdrop"><section className="teacher-sheet" role="dialog" aria-label="Открываем преподавателей">
+            <header className="teacher-header"><div><h2>Преподаватель</h2></div>
+              <button type="button" className="teacher-icon" onClick={() => setTeacherSheetOpen(false)} aria-label="Закрыть" title="Закрыть"><X size={21} /></button>
+            </header><p className="teacher-empty" role="status">Открываем поиск...</p>
+          </section></div>, document.body)}>
+          <LazyTeacherScheduleSheet
+            quickLabels={uniqueTeacherLabelsFromLessons(schedule?.allLessons ?? [], weekMode, getLessonChoice)}
+            initialQuery={teacherSheetQuery}
+            onClose={() => setTeacherSheetOpen(false)}
+          />
         </Suspense>}
         {calendarOpen && (
           <Suspense fallback={null}>
@@ -1953,6 +1982,35 @@ function CompareGroupsButton({ onClick }: { onClick: () => void }) {
   </button>;
 }
 
+function TeachersButton({ onClick }: { onClick: () => void }) {
+  return <button type="button" className="week-compare-button week-teachers-button" onClick={onClick}>
+    <span><GraduationCap size={19} aria-hidden="true" />Расписание преподавателя</span><ChevronRight size={18} aria-hidden="true" />
+  </button>;
+}
+
+function uniqueTeacherLabelsFromLessons(
+  lessons: LessonSlot[],
+  weekMode: WeekMode,
+  getLessonChoice: LessonChoiceResolver
+) {
+  const labels: string[] = [];
+  for (const lesson of lessons) {
+    const view = lessonView(lesson, getLessonChoice(lesson, weekMode), weekMode);
+    if (view.teacher) labels.push(view.teacher);
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of labels) {
+    for (const part of raw.split(" / ")) {
+      const label = part.trim();
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      result.push(label);
+    }
+  }
+  return result.slice(0, 12);
+}
+
 function WeekLessonActions({ lesson, date, weekMode, choice, linkedNotes, onChooseLesson, onCreateLessonNote, onToggleNote }: {
   lesson: LessonSlot;
   date: Date;
@@ -2101,6 +2159,7 @@ function WeekView({
   onToggleNote,
   onOpenCalendar,
   onCompareGroups,
+  onOpenTeachers,
   onSelectDate,
   onCreateLessonNote
 }: {
@@ -2118,6 +2177,7 @@ function WeekView({
   onToggleNote: (noteId: string) => void;
   onOpenCalendar: () => void;
   onCompareGroups: () => void;
+  onOpenTeachers: (query?: string) => void;
   onSelectDate: (date: Date) => void;
   onCreateLessonNote: (lesson: LessonSlot, date: Date, intent: "note" | "homework") => void;
 }) {
@@ -2131,7 +2191,7 @@ function WeekView({
     return () => media.removeEventListener("change", onChange);
   }, []);
   if (hasDatedLessons(lessons)) {
-    return <SessionScheduleView lessons={lessons} notes={notes} groupNrec={groupNrec} getLessonChoice={getLessonChoice} onChooseLesson={onChooseLesson} onToggleNote={onToggleNote} onOpenCalendar={onOpenCalendar} onCompareGroups={onCompareGroups} onCreateLessonNote={onCreateLessonNote} onSelectDate={onSelectDate} validFrom={validFrom} validThrough={validThrough} />;
+    return <SessionScheduleView lessons={lessons} notes={notes} groupNrec={groupNrec} getLessonChoice={getLessonChoice} onChooseLesson={onChooseLesson} onToggleNote={onToggleNote} onOpenCalendar={onOpenCalendar} onCompareGroups={onCompareGroups} onOpenTeachers={onOpenTeachers} onCreateLessonNote={onCreateLessonNote} onSelectDate={onSelectDate} validFrom={validFrom} validThrough={validThrough} />;
   }
 
   const dayLoads = buildWeekLoads(lessons, weekMode, validFrom, validThrough);
@@ -2156,7 +2216,10 @@ function WeekView({
           </button>
         </section>
 
-        <CompareGroupsButton onClick={onCompareGroups} />
+        <div className="week-teacher-actions">
+          <CompareGroupsButton onClick={onCompareGroups} />
+          <TeachersButton onClick={() => onOpenTeachers()} />
+        </div>
         <details className="week-map-disclosure" open={loadMapOpen} onToggle={(event) => setLoadMapOpen(event.currentTarget.open)}>
           <summary><Activity size={15} aria-hidden="true" /> Карта нагрузки <ChevronDown size={17} aria-hidden="true" /></summary>
           <WeekMap dayLoads={dayLoads} selectedDateKey={selectedDateKey} onSelectDate={onSelectDate} />
@@ -2233,7 +2296,25 @@ function WeekView({
                         <strong>{view.subject}</strong>
                         <small className="mini-lesson-meta">
                           <span>{[change && choice !== "all" ? "Дистант" : view.room, view.kind].filter(Boolean).join(" · ") || "ВлГУ"}</span>
-                          <span className="mini-lesson-teacher">{view.teacher || "Преподаватель не указан"}</span>
+                          {view.teacher ? (
+                            <span
+                              className="mini-lesson-teacher mini-lesson-teacher-button"
+                              role="link"
+                              tabIndex={0}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpenTeachers(view.teacher?.split(" / ")[0]);
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key !== "Enter" && event.key !== " ") return;
+                                event.preventDefault();
+                                event.stopPropagation();
+                                onOpenTeachers(view.teacher?.split(" / ")[0]);
+                              }}
+                            >
+                              {view.teacher}
+                            </span>
+                          ) : <span className="mini-lesson-teacher">Преподаватель не указан</span>}
                           {(lesson.variants?.length ?? 0) > 1 && <span className="lesson-choice-hint">{formatVariantCount(lesson.variants?.length ?? 0)} · выбрать</span>}
                           {change && <span className="lesson-change">{change}</span>}
                         </small>
@@ -2241,7 +2322,16 @@ function WeekView({
                         <ChevronRight className="mini-lesson-chevron" size={18} aria-hidden="true" />
                       </button>
                       {expanded && (
-                        <WeekLessonActions lesson={lesson} date={day.date} weekMode={weekMode} choice={choice} linkedNotes={linkedNotes} onChooseLesson={onChooseLesson} onCreateLessonNote={onCreateLessonNote} onToggleNote={onToggleNote} />
+                        <>
+                          {view.teacher && (
+                            <Suspense fallback={null}>
+                              <div className="mini-lesson-actions">
+                                <LazyTeacherFullName label={view.teacher.split(" / ")[0]} active={expanded} />
+                              </div>
+                            </Suspense>
+                          )}
+                          <WeekLessonActions lesson={lesson} date={day.date} weekMode={weekMode} choice={choice} linkedNotes={linkedNotes} onChooseLesson={onChooseLesson} onCreateLessonNote={onCreateLessonNote} onToggleNote={onToggleNote} />
+                        </>
                       )}
                     </article>
                   );
@@ -2264,7 +2354,7 @@ function WeekView({
   );
 }
 
-function SessionScheduleView({ lessons, notes, groupNrec, getLessonChoice, onChooseLesson, onToggleNote, onOpenCalendar, onCompareGroups, onCreateLessonNote, onSelectDate, validFrom, validThrough }: {
+function SessionScheduleView({ lessons, notes, groupNrec, getLessonChoice, onChooseLesson, onToggleNote, onOpenCalendar, onCompareGroups, onOpenTeachers, onCreateLessonNote, onSelectDate, validFrom, validThrough }: {
   lessons: LessonSlot[];
   notes: SmartNote[];
   groupNrec?: string;
@@ -2273,6 +2363,7 @@ function SessionScheduleView({ lessons, notes, groupNrec, getLessonChoice, onCho
   onToggleNote: (noteId: string) => void;
   onOpenCalendar: () => void;
   onCompareGroups: () => void;
+  onOpenTeachers: (query?: string) => void;
   onSelectDate: (date: Date) => void;
   validFrom?: string;
   validThrough?: string;
@@ -2318,7 +2409,10 @@ function SessionScheduleView({ lessons, notes, groupNrec, getLessonChoice, onCho
           </button>
         </section>
 
-        <CompareGroupsButton onClick={onCompareGroups} />
+        <div className="week-teacher-actions">
+          <CompareGroupsButton onClick={onCompareGroups} />
+          <TeachersButton onClick={() => onOpenTeachers()} />
+        </div>
         <section className="week-map session-map" aria-label={hasClasses ? "Даты занятий" : "Карта сессии"}>
           <div className="week-map-head">
             <span>{archived ? "Даты в расписании" : "Ближайшие даты"}</span>

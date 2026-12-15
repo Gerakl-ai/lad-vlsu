@@ -203,6 +203,40 @@ export async function fetchGroupCurrentInfo(nrec, options) {
   return payload;
 }
 
+/** Поиск преподавателей: тело — JSON-строка с подстрокой ФИО. */
+export async function fetchEmployeesCollection(query, options) {
+  const payload = await request("/employee/GetEmployeesCollection", {
+    method: "POST",
+    body: query,
+    ...options
+  });
+  return asArray(payload, "employees")
+    .filter((item) => item && typeof item.Nrec === "string" && typeof item.FIO === "string")
+    .map((item) => ({ nrec: item.Nrec, fio: item.FIO.trim() }))
+    .filter((item) => item.nrec && item.fio);
+}
+
+export async function fetchEmployeeSchedule(nrec, options) {
+  const payload = await request("/employee/GetEmployeeSchedule", {
+    method: "POST",
+    body: { Nrec: nrec, WeekType: 0, WeekDays: "1,2,3,4,5,6" },
+    ...options
+  });
+  return asArray(payload, "employee-schedule");
+}
+
+export async function fetchEmployeeCurrentInfo(nrec, options) {
+  const payload = await request("/employee/GetCurrentInfo", {
+    method: "POST",
+    body: nrec,
+    ...options
+  });
+  if (!payload || typeof payload !== "object") {
+    throw new UpstreamError("неожиданная форма ответа: employee current info", { retryable: false });
+  }
+  return payload;
+}
+
 /**
  * Выполняет задачи с ограничением параллельности и паузой между запусками.
  * Пауза важнее скорости: 973 запроса залпом в логах ВлГУ выглядят как атака.

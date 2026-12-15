@@ -40,7 +40,10 @@ const allowedVlsuRoutes = new Map<string, "GET" | "POST">([
   ["catalogs/GetInstitutes", "GET"],
   ["student/GetStudGroups", "POST"],
   ["student/GetGroupCurrentInfo", "POST"],
-  ["student/GetGroupSchedule", "POST"]
+  ["student/GetGroupSchedule", "POST"],
+  ["employee/GetEmployeesCollection", "POST"],
+  ["employee/GetEmployeeSchedule", "POST"],
+  ["employee/GetCurrentInfo", "POST"]
 ]);
 
 interface ActiveGroupRecord {
@@ -293,6 +296,18 @@ function isUsefulVlsuPayload(apiPath: string, payload: unknown) {
 
   if (apiPath === "catalogs/GetInstitutes" || apiPath === "student/GetStudGroups") {
     return Array.isArray(payload) && payload.length > 0;
+  }
+
+  if (apiPath === "employee/GetEmployeesCollection") {
+    return Array.isArray(payload);
+  }
+
+  if (apiPath === "employee/GetEmployeeSchedule") {
+    return Array.isArray(payload);
+  }
+
+  if (apiPath === "employee/GetCurrentInfo") {
+    return Boolean(payload) && typeof payload === "object";
   }
 
   return false;

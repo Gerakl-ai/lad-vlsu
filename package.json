@@ -22,6 +22,7 @@
     "deploy": "pnpm run build && wrangler deploy",
     "snapshot": "node scripts/snapshot/buildSnapshot.mjs",
     "snapshot:catalog": "node scripts/snapshot/buildSnapshot.mjs --catalog-only",
+    "snapshot:teachers": "node scripts/snapshot/buildTeacherSnapshot.mjs",
     "icons": "node scripts/icons/buildIcons.mjs"
   },
   "dependencies": {

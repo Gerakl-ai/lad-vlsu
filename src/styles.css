@@ -57,6 +57,8 @@ html {
   overscroll-behavior: none;
   touch-action: pan-x pan-y;
   -webkit-text-size-adjust: 100%;
+  /* Safari/Chrome iOS: dvh иногда короче видимой области — добираем fill-available. */
+  min-height: -webkit-fill-available;
 }
 
 html,
@@ -66,6 +68,7 @@ body,
   min-width: 320px;
   height: var(--app-viewport-height);
   min-height: var(--app-viewport-height);
+  min-height: -webkit-fill-available;
   margin: 0;
   overflow: hidden;
 }
@@ -4781,8 +4784,13 @@ button.day-title > svg {
     width: 100%;
     height: var(--app-viewport-height);
     min-height: 0;
+    min-height: -webkit-fill-available;
     border: 0;
     border-radius: 0;
+  }
+
+  .app-shell {
+    min-height: -webkit-fill-available;
   }
 
   .topbar {
@@ -7039,7 +7047,7 @@ button.day-title > svg {
   }
 
   .week-view:not(.session-view) .week-primary-toolbar { grid-column: 1; grid-row: 1; }
-  .week-view:not(.session-view) .week-compare-button { grid-column: 2; grid-row: 1; }
+  .week-view:not(.session-view) .week-teacher-actions { grid-column: 2; grid-row: 1; }
   .week-view:not(.session-view) .mode-switch { grid-column: 3; grid-row: 1; }
   .week-view:not(.session-view) .week-map-disclosure { grid-column: 1 / -1; grid-row: 2; }
   .week-view:not(.session-view) > .week-list {

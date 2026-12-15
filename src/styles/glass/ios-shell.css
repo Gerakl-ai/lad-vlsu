@@ -13,9 +13,11 @@
 
 /* ——— Плавающий таб-бар (телефон и узкий viewport) ——— */
 @media not all and (min-width: 1280px) and (min-height: 600px) {
+  /* absolute внутри .phone-frame: fixed иногда «отлипал» от оболочки и оставлял
+     чёрную полосу body под доком на мобильном Chrome / нестандартных viewport. */
   :root[data-surface-ui="glass-ios"] .phone-frame > .bottom-nav,
   :root[data-surface-ui="glass-ios"] .bottom-nav {
-    position: fixed;
+    position: absolute;
     z-index: 12;
     left: 50%;
     right: auto;
