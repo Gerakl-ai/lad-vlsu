@@ -189,9 +189,15 @@
 .mini-lesson-teacher-full {
   display: block;
   margin-top: 2px;
+  min-height: 1.35em;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.35;
+}
+
+.mini-lesson-teacher-full-pending {
+  opacity: 0.72;
+  pointer-events: none;
 }
 
 .mini-lesson-teacher-full-button {

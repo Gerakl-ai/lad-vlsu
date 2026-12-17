@@ -4,6 +4,7 @@ import {
   matchTeacherByInitials,
   parseTeacherInitials,
   parseTeacherLessonText,
+  peekTeacherFullName,
   uniqueTeacherLabels
 } from "./teacherApi";
 
@@ -48,6 +49,12 @@ describe("uniqueTeacherLabels", () => {
       "Шутов А.В.",
       "Гундорова М.А."
     ]);
+  });
+});
+
+describe("peekTeacherFullName", () => {
+  it("без кэша возвращает undefined", () => {
+    expect(peekTeacherFullName("Неизвестный И.О.")).toBeUndefined();
   });
 });
 

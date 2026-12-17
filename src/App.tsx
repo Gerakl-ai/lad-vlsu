@@ -71,6 +71,8 @@ import { parseGroupLink, resolveGroupLink, syncGroupLink } from "./features/grou
 import { groupBadgeParts, type GroupProfile } from "./features/groups/groupTypes";
 import { readFavoriteGroups, readGroupScheduleCache, readKnownGroup, readRecentGroups, readSelectedGroup, writeGroupScheduleCache, writeSelectedGroup } from "./features/groups/groupStorage";
 import { ThemeSheet } from "./features/themes/ThemeSheet";
+import { TeacherFullName } from "./features/teachers/TeacherFullName";
+import { prefetchTeacherFullNames, uniqueTeacherLabels } from "./lib/teacherApi";
 import {
   applyTheme,
   readCustomTheme,
@@ -158,7 +160,6 @@ type NotesViewComponent = typeof import("./features/notes/NotesView")["NotesView
 const LazySmartCalendarSheet = lazy(async () => ({ default: (await import("./features/notes/SmartCalendarSheet")).SmartCalendarSheet }));
 const LazyScheduleComparisonSheet = lazy(async () => ({ default: (await import("./features/groups/ScheduleComparisonSheet")).ScheduleComparisonSheet }));
 const LazyTeacherScheduleSheet = lazy(async () => ({ default: (await import("./features/teachers/TeacherScheduleSheet")).TeacherScheduleSheet }));
-const LazyTeacherFullName = lazy(async () => ({ default: (await import("./features/teachers/TeacherFullName")).TeacherFullName }));
 
 let notesViewPromise: Promise<NotesViewComponent> | null = null;
 const loadNotesView = () => {
@@ -2190,6 +2191,15 @@ function WeekView({
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
+  useEffect(() => {
+    if (hasDatedLessons(lessons)) return;
+    const raw: string[] = [];
+    for (const lesson of lessons) {
+      const view = lessonView(lesson, getLessonChoice(lesson, weekMode), weekMode);
+      if (view.teacher) raw.push(view.teacher);
+    }
+    prefetchTeacherFullNames(uniqueTeacherLabels(raw));
+  }, [lessons, weekMode, getLessonChoice]);
   if (hasDatedLessons(lessons)) {
     return <SessionScheduleView lessons={lessons} notes={notes} groupNrec={groupNrec} getLessonChoice={getLessonChoice} onChooseLesson={onChooseLesson} onToggleNote={onToggleNote} onOpenCalendar={onOpenCalendar} onCompareGroups={onCompareGroups} onOpenTeachers={onOpenTeachers} onCreateLessonNote={onCreateLessonNote} onSelectDate={onSelectDate} validFrom={validFrom} validThrough={validThrough} />;
   }
@@ -2308,15 +2318,13 @@ function WeekView({
                       {expanded && (
                         <>
                           {view.teacher && (
-                            <Suspense fallback={null}>
-                              <div className="mini-lesson-actions">
-                                <LazyTeacherFullName
-                                  label={view.teacher.split(" / ")[0]}
-                                  active={expanded}
-                                  onOpen={onOpenTeachers}
-                                />
-                              </div>
-                            </Suspense>
+                            <div className="mini-lesson-actions">
+                              <TeacherFullName
+                                label={view.teacher.split(" / ")[0]}
+                                active={expanded}
+                                onOpen={onOpenTeachers}
+                              />
+                            </div>
                           )}
                           <WeekLessonActions lesson={lesson} date={day.date} weekMode={weekMode} choice={choice} linkedNotes={linkedNotes} onChooseLesson={onChooseLesson} onCreateLessonNote={onCreateLessonNote} onToggleNote={onToggleNote} />
                         </>

@@ -303,6 +303,22 @@ export function matchTeacherByInitials(label: string, hits: TeacherHit[]): Teach
   });
 }
 
+/** Синхронный взгляд в кэш: `undefined` — ещё не резолвили, `null` — нет в каталоге. */
+export function peekTeacherFullName(label: string): string | null | undefined {
+  const key = label.trim();
+  if (!key) return undefined;
+  if (!fioCache.has(key)) return undefined;
+  return fioCache.get(key) ?? null;
+}
+
+/** Прогрев кэша ФИО для подписей на неделе — без ожидания раскрытия пары. */
+export function prefetchTeacherFullNames(labels: Array<string | undefined | null>): void {
+  for (const label of uniqueTeacherLabels(labels)) {
+    if (fioCache.has(label)) continue;
+    void resolveTeacherFullName(label);
+  }
+}
+
 /** Раскрыть инициалы в полное ФИО; сначала статический индекс Pages, потом live. */
 export async function resolveTeacherFullName(label: string): Promise<string | null> {
   const key = label.trim();

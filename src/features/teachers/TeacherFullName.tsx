@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { resolveTeacherFullName } from "../../lib/teacherApi";
+import { peekTeacherFullName, resolveTeacherFullName } from "../../lib/teacherApi";
 import "./teachers.css";
 
 interface Props {
@@ -8,15 +8,28 @@ interface Props {
   onOpen?: (query: string) => void;
 }
 
-/** При раскрытии пары подтягивает полное ФИО по инициалам; само ФИО открывает расписание преподавателя. */
+function initialFromCache(label?: string): { fullName: string | null; failed: boolean } {
+  if (!label) return { fullName: null, failed: false };
+  const cached = peekTeacherFullName(label);
+  if (cached === undefined) return { fullName: null, failed: false };
+  if (cached === null) return { fullName: null, failed: true };
+  return { fullName: cached, failed: false };
+}
+
+/**
+ * Слот ФИО при раскрытии пары: место появляется сразу (инициалы / кэш),
+ * клик включается, когда подтянулось полное имя.
+ */
 export function TeacherFullName({ label, active, onOpen }: Props) {
-  const [fullName, setFullName] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [fullName, setFullName] = useState<string | null>(() => initialFromCache(label).fullName);
+  const [failed, setFailed] = useState(() => initialFromCache(label).failed);
 
   useEffect(() => {
-    if (!active || !label) {
-      setFullName(null);
-      setFailed(false);
+    if (!active || !label) return;
+    const cached = peekTeacherFullName(label);
+    if (cached !== undefined) {
+      setFullName(cached);
+      setFailed(cached === null);
       return;
     }
     let cancelled = false;
@@ -32,8 +45,11 @@ export function TeacherFullName({ label, active, onOpen }: Props) {
   }, [active, label]);
 
   if (!active || !label) return null;
+
   if (fullName) {
-    if (!onOpen) return <span className="mini-lesson-teacher-full">{fullName}</span>;
+    if (!onOpen) {
+      return <span className="mini-lesson-teacher-full">{fullName}</span>;
+    }
     return (
       <button
         type="button"
@@ -46,6 +62,15 @@ export function TeacherFullName({ label, active, onOpen }: Props) {
       </button>
     );
   }
-  if (failed) return <span className="mini-lesson-teacher-full">Полное ФИО не найдено в каталоге</span>;
-  return <span className="mini-lesson-teacher-full">Раскрываем ФИО…</span>;
+
+  if (failed) {
+    return <span className="mini-lesson-teacher-full">{label}</span>;
+  }
+
+  // Сразу на месте: короткая подпись, пока полное ФИО грузится (неактивно).
+  return (
+    <span className="mini-lesson-teacher-full mini-lesson-teacher-full-pending" aria-live="polite">
+      {label}
+    </span>
+  );
 }
