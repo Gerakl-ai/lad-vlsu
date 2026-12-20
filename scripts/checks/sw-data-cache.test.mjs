@@ -180,3 +180,68 @@ it('caches teacher index and schedule without treating them as group snapshots',
   await Promise.all(background);
   expect(await online.stores.get(stable).get(indexUrl).json()).toEqual(index);
 });
+
+it('navigation refetches when the cached shell belongs to another release', async () => {
+  const listeners = {};
+  const released = source.replace('"__BUILD_RELEASE__"', '"current"');
+  const shellUrl = 'https://example.org/app/';
+  const store = new Map([[shellUrl, new Response('<meta name="lad-release" content="stale">', { headers: { 'Content-Type': 'text/html' } })]]);
+  const fresh = new Response('<meta name="lad-release" content="current">', { headers: { 'Content-Type': 'text/html' } });
+  runInNewContext(released, {
+    URL, Response, Headers, Request, AbortController, setTimeout, clearTimeout,
+    caches: {
+      open: async () => ({
+        match: async (request) => store.get(new URL(request.url ?? request, 'https://example.org').href)?.clone(),
+        put: async () => {}
+      })
+    },
+    fetch: async () => fresh.clone(),
+    self: {
+      location: new URL('https://example.org/app/sw.js'),
+      registration: {},
+      addEventListener: (name, fn) => { listeners[name] = fn; }
+    }
+  });
+  let navigateResponse;
+  listeners.fetch({
+    request: { url: shellUrl, method: 'GET', mode: 'navigate' },
+    respondWith: (promise) => { navigateResponse = promise; },
+    preloadResponse: Promise.resolve(undefined)
+  });
+  expect(await (await navigateResponse).text()).toContain('content="current"');
+});
+
+it('does not serve cached build assets whose content-type is HTML', async () => {
+  const listeners = {};
+  const released = source.replace('"__BUILD_RELEASE__"', '"current"');
+  const assetPath = '/app/assets/index.js';
+  const assetUrl = `https://example.org${assetPath}`;
+  const poisoned = new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+  const valid = new Response('console.log("ok")', { status: 200, headers: { 'Content-Type': 'text/javascript' } });
+  const store = new Map([[assetUrl, poisoned]]);
+  runInNewContext(released, {
+    URL, Response, Headers, Request, AbortController, setTimeout, clearTimeout,
+    caches: {
+      open: async () => ({
+        match: async (request) => {
+          const href = new URL(request.url ?? request, 'https://example.org').href;
+          return store.get(href)?.clone();
+        },
+        put: async () => {}
+      })
+    },
+    fetch: async () => valid.clone(),
+    self: {
+      location: new URL('https://example.org/app/sw.js'),
+      registration: {},
+      addEventListener: (name, fn) => { listeners[name] = fn; }
+    }
+  });
+  let assetResponse;
+  listeners.fetch({
+    request: new Request(assetUrl),
+    respondWith: (promise) => { assetResponse = promise; },
+    waitUntil: () => {}
+  });
+  expect((await assetResponse).headers.get('Content-Type')).toMatch(/javascript/i);
+});

@@ -9,6 +9,7 @@
     "dev:glass": "vite --host 127.0.0.1 --open /?glass=1",
     "dev:glass:phone": "vite --host 0.0.0.0 --port 5173 --open /?glass=1",
     "build": "tsc --noEmit && vite build",
+    "build:cloudflare-pages": "PAGES_BASE=/ pnpm run build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
