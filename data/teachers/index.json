@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-21T06:12:23.909Z",
-  "teacherCount": 942,
+  "capturedAt": "2026-12-21T15:53:42.178Z",
+  "teacherCount": 941,
   "labelCount": 2021,
-  "unresolvedCount": 751,
+  "unresolvedCount": 752,
   "teachers": [
     {
       "nrec": "e0c6e4a98b0f7d15af0bf5a3ebb4a2d5",
@@ -2643,13 +2643,6 @@
       ]
     },
     {
-      "nrec": "d93c6d9c83d135a36bee1e57a0579bde",
-      "fio": "Киселев Алексей Юрьевич",
-      "labels": [
-        "Киселев А.Ю."
-      ]
-    },
-    {
       "nrec": "8d48029d5fc8809f144fb31d4ce707b6",
       "fio": "Киселева Анна Олеговна",
       "labels": [
@@ -4380,13 +4373,6 @@
       ]
     },
     {
-      "nrec": "9ba735bb1096e966047c1ee4bc13d6cb",
-      "fio": "Николаев Алексей Владимирович",
-      "labels": [
-        "Николаев А.В."
-      ]
-    },
-    {
       "nrec": "c73e9bdb67d8beb0398b0dc74244fd3d",
       "fio": "Николаева Ирина Алексеевна",
       "labels": [
@@ -5360,6 +5346,13 @@
       "fio": "Сенаторова Ольга Анатольевна",
       "labels": [
         "Сенаторова О.А."
+      ]
+    },
+    {
+      "nrec": "208fe980861dec4df44077a39934abfa",
+      "fio": "Сергеев Михаил Сергеевич",
+      "labels": [
+        "Сергеев М.С."
       ]
     },
     {
