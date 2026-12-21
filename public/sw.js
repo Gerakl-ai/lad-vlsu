@@ -202,6 +202,8 @@ self.addEventListener("fetch", (event) => {
   // их кэширование по требованию описано в docs/DATA-PIPELINE.md.
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(BASE)) return;
+  // Recovery probes the published HTML, not a document from the broken cache.
+  if (url.pathname === path("index.html") && url.searchParams.has("lad-recovery")) return;
 
   if (url.pathname.startsWith(path("data/")) && url.pathname.endsWith(".json")) {
     event.respondWith(caches.open(DATA_CACHE_NAME).then(async (cache) => {
