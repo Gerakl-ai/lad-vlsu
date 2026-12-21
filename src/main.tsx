@@ -194,6 +194,11 @@ createRoot(document.getElementById("root")!).render(
   </React.StrictMode>
 );
 (window as typeof window & { __ladBootComplete?: boolean }).__ladBootComplete = true;
+const recoveredUrl = new URL(window.location.href);
+if (recoveredUrl.searchParams.has("lad-recovered")) {
+  recoveredUrl.searchParams.delete("lad-recovered");
+  try { window.history.replaceState(window.history.state, "", recoveredUrl); } catch { /* Optional URL cleanup. */ }
+}
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   const registerServiceWorker = () => {
