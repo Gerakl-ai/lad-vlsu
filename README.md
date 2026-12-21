@@ -145,12 +145,17 @@ Deploy command: pnpm exec wrangler deploy
 
 ## Cloudflare Pages
 
-Pages остаётся совместимым вариантом для расписания:
+Pages остаётся совместимым вариантом для расписания. Проектный сайт
+`*.pages.dev` и корневой custom domain должны собираться с базой `/`, иначе
+браузер запросит `/lad-vlsu/assets/…` и останется на белом экране.
 
 ```text
-Build command: pnpm build
+Build command: pnpm run build:cloudflare-pages
 Build output directory: dist
 ```
+
+GitHub Pages по-прежнему использует `PAGES_BASE=/<repo>/` в workflow
+`pages.yml`.
 
 `functions/vlsu-api/[[path]].ts` проксирует API ВлГУ для прежних развёртываний. Разбор записей выполняется на устройстве и внешних сервисов не требует.
 

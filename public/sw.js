@@ -62,6 +62,16 @@ function validBuildAsset(response, pathname) {
   return !/text\/html/i.test(contentType);
 }
 
+async function shellMatchesWorkerRelease(response) {
+  if (!response?.ok || BUILD_RELEASE.startsWith("__")) return true;
+  try {
+    const html = await response.clone().text();
+    return html.includes(`name="lad-release" content="${RELEASE}"`);
+  } catch {
+    return false;
+  }
+}
+
 async function validStaticData(response, pathname) {
   if (!validBuildAsset(response, pathname)) return false;
   try {
@@ -273,7 +283,7 @@ self.addEventListener("fetch", (event) => {
 
         // The release shell and its hashed assets are installed together. Replacing only
         // index.html here would mix releases and can leave an installed PWA unbootable.
-        if (cachedShell) {
+        if (cachedShell && await shellMatchesWorkerRelease(cachedShell)) {
           await awaitNavigationPreload(event.preloadResponse);
           return navigationSafeResponse(cachedShell);
         }
@@ -297,7 +307,9 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(request) || await cache.match(url.pathname);
       // CACHE_NAME is strictly scoped to RELEASE and deleted on update: serving cached
       // shell assets Cache-First eliminates redundant background network traffic on every launch.
-      if (cached) {
+      const cachedUsable = cached
+        && (!url.pathname.startsWith(ASSETS_PREFIX) || validBuildAsset(cached, url.pathname));
+      if (cachedUsable) {
         return cached;
       }
 

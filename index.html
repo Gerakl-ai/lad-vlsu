@@ -602,12 +602,19 @@
         // can be blocked by a missing script, stylesheet or unreachable image.
         // Defer so normal fast launches do not duplicate main.tsx's SW update request.
         if ("serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+          // Первый controllerchange после skipWaiting не должен перезагружать страницу
+          // до загрузки модуля: иначе Safari/iOS застревает на белом экране в цикле reload.
+          let hadController = Boolean(navigator.serviceWorker.controller);
           window.setTimeout(() => {
             if (window.__ladBootComplete || recovering) return;
             navigator.serviceWorker.getRegistration(appBase.href)
               .then((registration) => registration?.update()).catch(() => {});
           }, 2500);
           navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (!hadController) {
+              hadController = true;
+              return;
+            }
             if (!window.__ladBootComplete && !recovering) window.location.reload();
           });
         }
