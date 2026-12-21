@@ -7791,3 +7791,227 @@ button.day-title > svg {
   animation: none !important;
   will-change: auto !important;
 }
+
+/* Shared critical styles kept out of lazy-loaded notes/glass/comparison/teachers CSS chunks */
+.hero-picture {
+  display: contents;
+}
+
+.nav-lens-defs {
+  display: none;
+}
+
+:root[data-theme-mode="light"] .topbar .week-chip {
+  color: var(--text);
+}
+
+.header-icon-button:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.personal-day-events {
+  display: grid;
+  gap: 8px;
+}
+
+.personal-day-events button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--theme-panel-border);
+  border-radius: 8px;
+  background: var(--theme-control);
+  color: var(--text);
+}
+
+.personal-day-events span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-day-events small {
+  color: var(--muted);
+}
+
+.content-scroll[data-active-tab="notes"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.notes-loading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.notes-loading svg {
+  flex: 0 0 auto;
+  color: var(--cyan);
+}
+
+.notes-chunk-loading,
+.content-scroll[data-active-tab="notes"] .notes-loading.notes-chunk-loading {
+  flex: 1 0 240px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.notes-load-error {
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.notes-load-error p {
+  margin: 0;
+}
+
+.notes-load-error button {
+  min-height: 38px;
+  padding: 0 14px;
+  color: var(--text);
+  border: 1px solid var(--theme-panel-border);
+  border-radius: 8px;
+  background: var(--theme-control);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.week-teacher-actions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.week-compare-button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--theme-panel-solid);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.week-compare-button span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.week-compare-button svg {
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+.mini-lesson-teacher-full {
+  display: block;
+  margin-top: 2px;
+  min-height: 1.35em;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.mini-lesson-teacher-full-pending {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.mini-lesson-teacher-full-button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin-top: 2px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted) 42%, transparent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+.mini-lesson-teacher-full-button:hover {
+  color: color-mix(in srgb, var(--muted) 70%, var(--cyan));
+  text-decoration-color: color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+
+.mini-lesson-teacher-full-button:active {
+  color: var(--cyan);
+}
+
+.mini-lesson-teacher-full-button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.comparison-backdrop,
+.teacher-backdrop {
+  position: fixed;
+  z-index: 55;
+  top: var(--visual-viewport-offset-top);
+  left: 0;
+  width: 100%;
+  height: var(--visual-viewport-height);
+  display: grid;
+  place-items: center;
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
+  background: rgba(6, 10, 18, .62);
+}
+
+:root[data-theme-mode="light"] .comparison-backdrop,
+:root[data-theme-mode="light"] .teacher-backdrop {
+  background: rgba(34, 28, 24, .28);
+}
+
+.comparison-sheet,
+.teacher-sheet {
+  width: min(720px, 100%);
+  height: min(880px, 100%);
+  min-height: 0;
+  display: grid;
+  overflow: hidden;
+  color: var(--text);
+  background: linear-gradient(var(--theme-panel-solid), var(--theme-panel-solid)), var(--bg);
+  border: 1px solid var(--theme-panel-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.comparison-sheet {
+  width: min(1120px, 100%);
+}
+

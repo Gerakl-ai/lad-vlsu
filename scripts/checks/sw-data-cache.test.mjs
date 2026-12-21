@@ -245,3 +245,49 @@ it('does not serve cached build assets whose content-type is HTML', async () => 
   });
   expect((await assetResponse).headers.get('Content-Type')).toMatch(/javascript/i);
 });
+
+it('uses default HTTP cache on first data fill, no-cache on revalidation, and skips re-parsing when ETag matches', async () => {
+  const bundle = { schemaVersion: 1, groups: { [nrec]: item } };
+  const general = 'https://example.org/app/data/university-schedule.json';
+  const cacheModes = [];
+  let jsonReads = 0;
+  const withEtag = () => {
+    const res = new Response(JSON.stringify(bundle), {
+      headers: { 'Content-Type': 'application/json', ETag: 'W/"abc-123"' }
+    });
+    const origClone = res.clone.bind(res);
+    res.clone = () => {
+      const cloned = origClone();
+      const origJson = cloned.json.bind(cloned);
+      cloned.json = () => { jsonReads += 1; return origJson(); };
+      return cloned;
+    };
+    return res;
+  };
+  const state = worker({}, async (_req, init) => {
+    cacheModes.push(init?.cache);
+    return withEtag();
+  });
+  const background = [];
+  let response;
+  state.listeners.fetch({
+    request: new Request(general),
+    respondWith: (promise) => { response = promise; },
+    waitUntil: (promise) => background.push(promise)
+  });
+  expect((await response).ok).toBe(true);
+  await Promise.all(background);
+  expect(cacheModes).toEqual(['default']);
+  expect(jsonReads).toBe(1);
+
+  state.listeners.fetch({
+    request: new Request(general),
+    respondWith: (promise) => { response = promise; },
+    waitUntil: (promise) => background.push(promise)
+  });
+  expect((await response).ok).toBe(true);
+  await Promise.all(background);
+  expect(cacheModes).toEqual(['default', 'no-cache']);
+  expect(jsonReads).toBe(1);
+  expect(state.messages).toEqual([]);
+});

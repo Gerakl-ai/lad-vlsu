@@ -53,10 +53,25 @@ export function saveSurfaceDesign(design: SurfaceDesign) {
   }
 }
 
+let glassStylesPromise: Promise<void> | null = null;
+
+/** Подгружает ~65 КБ стилей Liquid Glass только когда режим реально включён. */
+export function loadGlassSurfaceStyles(): Promise<void> {
+  if (typeof document === "undefined") return Promise.resolve();
+  glassStylesPromise ??= import("../styles/glass/index.css")
+    .then(() => undefined)
+    .catch((error) => {
+      glassStylesPromise = null;
+      throw error;
+    });
+  return glassStylesPromise;
+}
+
 export function applySurfaceDesign(design: SurfaceDesign = readSurfaceDesign()) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   if (design === "glass-ios") {
+    void loadGlassSurfaceStyles().catch(() => undefined);
     root.dataset.surfaceUi = "glass-ios";
   } else {
     delete root.dataset.surfaceUi;

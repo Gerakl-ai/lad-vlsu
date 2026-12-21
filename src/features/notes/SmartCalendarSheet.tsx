@@ -23,6 +23,7 @@ import { groupStudyCalendar, studyPeriodRange, studyPeriodsOnDate, studyPeriodTi
 import { schedulePeriodContains } from "../../lib/schedulePeriod";
 import { lessonWithSelectedVariant } from "../../lib/lessonSelection";
 import type { SubgroupChoice } from "../../lib/subgroup";
+import "./notes.css";
 
 interface SmartCalendarSheetProps {
   lessons: LessonSlot[];

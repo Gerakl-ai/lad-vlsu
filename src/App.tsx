@@ -64,13 +64,12 @@ import { importDrafts, loadDraftsWithStatus, loadFoldersWithStatus, loadNotesWit
 import { useSmartNotes } from "./features/notes/useSmartNotes";
 import { importPersonalEvents, personalEventsOnDate, readPersonalEventsWithStatus, usePersonalEvents, type PersonalEvent } from "./features/notes/personalEvents";
 import { GroupPickerSheet } from "./features/groups/GroupPickerSheet";
-import { DesktopCommandPalette, type DesktopCommand } from "./components/DesktopCommandPalette";
-import "./features/groups/comparison.css";
+import type { DesktopCommand } from "./components/DesktopCommandPalette";
+import { HeroPicture, heroVariantFromLight } from "./components/HeroPicture";
 import { StudyCalendarPanel } from "./features/groups/StudyCalendarPanel";
 import { parseGroupLink, resolveGroupLink, syncGroupLink } from "./features/groups/groupLinks";
 import { groupBadgeParts, type GroupProfile } from "./features/groups/groupTypes";
 import { readFavoriteGroups, readGroupScheduleCache, readKnownGroup, readRecentGroups, readSelectedGroup, writeGroupScheduleCache, writeSelectedGroup } from "./features/groups/groupStorage";
-import { ThemeSheet } from "./features/themes/ThemeSheet";
 import { TeacherFullName } from "./features/teachers/TeacherFullName";
 import { prefetchTeacherFullNames, uniqueTeacherLabels } from "./lib/teacherApi";
 import {
@@ -160,6 +159,8 @@ type NotesViewComponent = typeof import("./features/notes/NotesView")["NotesView
 const LazySmartCalendarSheet = lazy(async () => ({ default: (await import("./features/notes/SmartCalendarSheet")).SmartCalendarSheet }));
 const LazyScheduleComparisonSheet = lazy(async () => ({ default: (await import("./features/groups/ScheduleComparisonSheet")).ScheduleComparisonSheet }));
 const LazyTeacherScheduleSheet = lazy(async () => ({ default: (await import("./features/teachers/TeacherScheduleSheet")).TeacherScheduleSheet }));
+const LazyThemeSheet = lazy(async () => ({ default: (await import("./features/themes/ThemeSheet")).ThemeSheet }));
+const LazyDesktopCommandPalette = lazy(async () => ({ default: (await import("./components/DesktopCommandPalette")).DesktopCommandPalette }));
 
 let notesViewPromise: Promise<NotesViewComponent> | null = null;
 const loadNotesView = () => {
@@ -614,14 +615,20 @@ export function App() {
   }, [refreshSchedule]);
 
   useEffect(() => {
+    if (activeTab !== "notes" || NotesView) return;
     let cancelled = false;
     void loadNotesView().then((Component) => {
-      if (!cancelled) setNotesView(() => Component);
+      if (!cancelled) {
+        setNotesView(() => Component);
+        setNotesViewLoadFailed(false);
+      }
+    }).catch(() => {
+      if (!cancelled) setNotesViewLoadFailed(true);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeTab, NotesView]);
 
   useEffect(() => {
     if (status !== "updated") return;
@@ -1212,20 +1219,28 @@ export function App() {
             />
           </Suspense>
         )}
-        <ThemeSheet
-          currentTheme={themeId}
-          customTheme={customTheme}
-          open={themeSheetOpen}
-          onClose={() => setThemeSheetOpen(false)}
-          onCustomChange={updateCustomTheme}
-          onSelect={selectTheme}
-        />
-        <DesktopCommandPalette
-          open={commandPaletteOpen}
-          commands={desktopCommands}
-          onClose={() => setCommandPaletteOpen(false)}
-          shortcutLabel={typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
-        />
+        {themeSheetOpen && (
+          <Suspense fallback={null}>
+            <LazyThemeSheet
+              currentTheme={themeId}
+              customTheme={customTheme}
+              open={themeSheetOpen}
+              onClose={() => setThemeSheetOpen(false)}
+              onCustomChange={updateCustomTheme}
+              onSelect={selectTheme}
+            />
+          </Suspense>
+        )}
+        {commandPaletteOpen && (
+          <Suspense fallback={null}>
+            <LazyDesktopCommandPalette
+              open={commandPaletteOpen}
+              commands={desktopCommands}
+              onClose={() => setCommandPaletteOpen(false)}
+              shortcutLabel={typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
+            />
+          </Suspense>
+        )}
         <GroupPickerSheet
           open={groupPickerOpen}
           selectedGroup={selectedGroup}
@@ -1509,8 +1524,20 @@ function TodayView({
           </section>
         ) : <section className={`hero-card mode-${heroMode} ${titleClass} ${dayCompleted ? "completed-day" : ""} ${lightHero ? "light-hero" : ""}`}>
           <div className="hero-visual-stage" aria-hidden="true">
-            <img className="hero-visual hero-visual-backdrop" src={heroVisual} alt="" aria-hidden="true" />
-            <img className="hero-visual hero-visual-fit" src={heroVisual} alt="" aria-hidden="true" />
+            <HeroPicture
+              variant={heroVariantFromLight(lightHero)}
+              className="hero-visual hero-visual-backdrop"
+              alt=""
+              ariaHidden
+              fetchPriority="high"
+            />
+            <HeroPicture
+              variant={heroVariantFromLight(lightHero)}
+              className="hero-visual hero-visual-fit"
+              alt=""
+              ariaHidden
+              fetchPriority="high"
+            />
           </div>
           <div className="hero-sigil" aria-hidden="true">
             <span>{hero.sigilLabel}</span>
