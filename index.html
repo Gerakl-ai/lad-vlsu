@@ -380,6 +380,11 @@
         font-weight: 900;
       }
 
+      .launch-fallback {
+        color: var(--launch-text);
+        font-size: 13px;
+      }
+
       .launch-recovery:disabled {
         opacity: 0.64;
       }
@@ -456,6 +461,7 @@
           </div>
           <div class="launch-line"></div>
           <p>Собираем сегодняшний ритм.</p>
+          <noscript><a class="launch-fallback" href="https://student.vlsu.ru/schedule/institute">Открыть расписание на сайте ВлГУ</a></noscript>
         </div>
       </div>
     </div>
@@ -464,14 +470,15 @@
       (() => {
         const release = "__HTML_RELEASE__";
         const appBase = new URL("%BASE_URL%", window.location.origin);
-        let recoveryVisible = false;
+        let controls = null;
+        let recovering = false;
 
         function showRecovery(reason) {
-          if (window.__ladBootComplete || recoveryVisible) return null;
+          if (window.__ladBootComplete) return null;
+          if (controls) return controls;
           const card = document.querySelector(".launch-card");
           const message = card?.querySelector("p");
           if (!card || !message) return null;
-          recoveryVisible = true;
           message.textContent = reason || "Не удалось открыть интерфейс. Расписание и записи остаются на устройстве.";
           const button = document.createElement("button");
           button.type = "button";
@@ -479,10 +486,52 @@
           button.textContent = "Восстановить приложение";
           button.addEventListener("click", () => recover(button, message));
           card.appendChild(button);
-          return { button, message };
+          const fallback = document.createElement("a");
+          fallback.className = "launch-fallback";
+          fallback.href = "https://student.vlsu.ru/schedule/institute";
+          fallback.textContent = "Открыть расписание на сайте ВлГУ";
+          card.appendChild(fallback);
+          controls = { button, message };
+          return controls;
+        }
+
+        function ensureActivated(worker) {
+          return new Promise((resolve, reject) => {
+            let activationRequested = false;
+            const finish = (error) => {
+              worker.removeEventListener("statechange", check);
+              window.clearTimeout(timer);
+              if (error) reject(error);
+              else resolve();
+            };
+            const check = () => {
+              if (worker.state === "activated") finish();
+              else if (worker.state === "redundant") finish(new Error("update failed"));
+              else if (worker.state === "installed" && !activationRequested) {
+                activationRequested = true;
+                try {
+                  worker.postMessage({ type: "activate-update" });
+                } catch (error) {
+                  finish(error);
+                }
+              }
+            };
+            const timer = window.setTimeout(() => finish(new Error("activation timeout")), 20000);
+            worker.addEventListener("statechange", check);
+            check();
+          });
+        }
+
+        async function updateWorker() {
+          const registration = await navigator.serviceWorker.register(new URL("sw.js", appBase).href, { updateViaCache: "none" });
+          if (!registration.waiting && !registration.installing) await registration.update();
+          const worker = registration.waiting || registration.installing || registration.active;
+          if (worker) await ensureActivated(worker);
         }
 
         async function recover(button, message) {
+          if (recovering || window.__ladBootComplete) return;
+          recovering = true;
           button.disabled = true;
           message.textContent = "Проверяем свежую версию…";
           const controller = new AbortController();
@@ -496,52 +545,52 @@
             if (!response.ok || !latestRelease) {
               throw new Error("release unavailable");
             }
-            // Keep the existing offline files and all personal storage until a
-            // complete replacement worker has installed successfully.
+            // The broken page cannot run the normal update manager. Ask the
+            // fully installed replacement to activate; never clear user storage.
             if ("serviceWorker" in navigator) {
-              const registration = await navigator.serviceWorker.register(new URL("sw.js", appBase).href, { updateViaCache: "none" });
-              await registration.update();
-              const worker = registration.installing || registration.waiting;
-              if (worker && worker.state !== "activated") {
-                await new Promise((resolve, reject) => {
-                  const timer = window.setTimeout(() => reject(new Error("update timeout")), 20000);
-                  worker.addEventListener("statechange", () => {
-                    if (worker.state === "activated" || worker.state === "redundant") {
-                      window.clearTimeout(timer);
-                      if (worker.state === "activated") resolve();
-                      else reject(new Error("update failed"));
-                    }
-                  });
-                });
+              let updateTimeout;
+              try {
+                await Promise.race([
+                  updateWorker(),
+                  new Promise((_, reject) => {
+                    updateTimeout = window.setTimeout(() => reject(new Error("update timeout")), 25000);
+                  })
+                ]);
+              } finally {
+                window.clearTimeout(updateTimeout);
               }
             }
+            if (window.__ladBootComplete) return;
             const destination = new URL(appBase);
             destination.search = window.location.search;
+            destination.hash = window.location.hash;
             destination.searchParams.set("lad-recovered", latestRelease);
             window.location.replace(destination.href);
           } catch {
             message.textContent = "Свежая версия пока недоступна. Проверьте сеть и попробуйте ещё раз.";
             button.disabled = false;
           } finally {
+            recovering = false;
             window.clearTimeout(timeout);
           }
         }
 
-        window.addEventListener("error", () => {
-          showRecovery("Не загрузился интерфейс приложения. Сохранённые данные не удалены.");
+        window.addEventListener("error", (event) => {
+          const target = event.target;
+          if (target === window || target?.tagName === "SCRIPT"
+            || (target?.tagName === "LINK" && target.rel === "stylesheet")) {
+            showRecovery("Не загрузился интерфейс приложения. Сохранённые данные не удалены.");
+          }
         }, true);
         window.addEventListener("unhandledrejection", () => showRecovery("Запуск прервался. Сохранённые данные не пострадали."));
         window.setTimeout(() => {
           const controls = showRecovery("Приложение запускается слишком долго. Восстанавливаем файлы интерфейса…");
           if (!controls) return;
           if (!navigator.onLine) {
-            if (navigator.serviceWorker?.controller) {
-              window.location.reload();
-              return;
-            }
-            controls.message.textContent = "Нет сети. Откройте приложение после того, как оно хотя бы раз загрузилось онлайн.";
+            controls.message.textContent = "Нет сети. Подключитесь к интернету и попробуйте восстановить приложение.";
             return;
           }
+          if (new URL(window.location.href).searchParams.has("lad-recovered")) return;
           const recoveryKey = `lad.auto-recovery:${release}`;
           try {
             if (sessionStorage.getItem(recoveryKey)) return;
@@ -562,7 +611,7 @@
               hadController = true;
               return;
             }
-            if (!window.__ladBootComplete) window.location.reload();
+            if (!window.__ladBootComplete && !recovering) window.location.reload();
           });
         }
       })();
@@ -570,7 +619,7 @@
     <script>
       window.setTimeout(() => {
         const message = document.querySelector(".launch-screen .launch-card p");
-        if (message) message.textContent = "Открываем сохранённое расписание…";
+        if (message && !document.querySelector(".launch-recovery")) message.textContent = "Открываем сохранённое расписание…";
       }, 800);
     </script>
     <script type="module" src="/src/main.tsx"></script>
