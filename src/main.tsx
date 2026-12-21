@@ -3,13 +3,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { applyTheme, readTheme } from "./features/themes/theme";
-import { assetUrl } from "./lib/assetUrl";
 import { manageAppUpdates } from "./lib/appUpdate";
 import { hasConstrainedFramePacing, shouldUseLiteVisuals } from "./lib/visualQuality";
+import { loadGlassSurfaceStyles, readSurfaceDesign } from "./surface/glassSurface";
 import "./styles/index.css";
 import "./theme.css";
-import "./features/notes/notes.css";
-import "./styles/glass/index.css";
 
 type ViewportOrientation = "portrait" | "landscape";
 
@@ -186,21 +184,54 @@ for (const eventName of ["gesturestart", "gesturechange", "gestureend"]) {
   document.addEventListener(eventName, (event) => event.preventDefault(), { passive: false });
 }
 
-createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <AppErrorBoundary>
-      <App />
-    </AppErrorBoundary>
-  </React.StrictMode>
-);
-(window as typeof window & { __ladBootComplete?: boolean }).__ladBootComplete = true;
-const recoveredUrl = new URL(window.location.href);
-if (recoveredUrl.searchParams.has("lad-recovered")) {
-  recoveredUrl.searchParams.delete("lad-recovered");
-  try { window.history.replaceState(window.history.state, "", recoveredUrl); } catch { /* Optional URL cleanup. */ }
+function mountApp() {
+  createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    </React.StrictMode>
+  );
+  (window as typeof window & { __ladBootComplete?: boolean }).__ladBootComplete = true;
+  const recoveredUrl = new URL(window.location.href);
+  if (recoveredUrl.searchParams.has("lad-recovered")) {
+    recoveredUrl.searchParams.delete("lad-recovered");
+    try { window.history.replaceState(window.history.state, "", recoveredUrl); } catch { /* Optional URL cleanup. */ }
+  }
+}
+
+if (readSurfaceDesign() === "glass-ios") {
+  void loadGlassSurfaceStyles().catch(() => undefined).finally(mountApp);
+} else {
+  mountApp();
 }
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  const warmActiveHeroImage = () => {
+    const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+    if (saveData || !navigator.onLine) return;
+    const activeSrc = document.querySelector<HTMLImageElement>("img.hero-visual")?.currentSrc;
+    if (!activeSrc) return;
+    const run = async () => {
+      if (typeof caches !== "undefined" && await caches.match(activeSrc)) return;
+      // Warm only the active theme's already-negotiated format (AVIF/WebP); SW uses HTTP cache so this costs 0 extra bytes.
+      const init: RequestInit & { priority?: "low" | "high" | "auto" } = {
+        priority: "low",
+        signal: AbortSignal.timeout(8000)
+      };
+      const response = await fetch(activeSrc, init);
+      await response.arrayBuffer();
+    };
+    const idleWindow = window as typeof window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleWindow.requestIdleCallback(() => void run().catch(() => undefined), { timeout: 2500 });
+    } else {
+      window.setTimeout(() => void run().catch(() => undefined), 500);
+    }
+  };
+
   const registerServiceWorker = () => {
     // Воркер лежит рядом с приложением: на проектном сайте Pages это подкаталог,
     // а не корень. Абсолютный путь дал бы 404 и область видимости всего домена.
@@ -210,7 +241,6 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       .then(async (registration) => {
         if (!registration) return;
         manageAppUpdates(registration, () => window.location.reload());
-        await registration.update();
         if (!navigator.onLine) return;
         await navigator.serviceWorker.ready;
         if (!navigator.serviceWorker.controller) {
@@ -218,21 +248,20 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
             navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
           });
         }
-        void Promise.all(["hero-obsidian-campus.jpg", "hero-porcelain-campus.jpg"].map(async (name) => {
-          const url = assetUrl(`images/${name}`);
-          if (await caches.match(url)) return;
-          // Drain the response so an unread image stream cannot hold the old worker alive.
-          const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-          await response.arrayBuffer();
-        })).catch(() => undefined);
+        warmActiveHeroImage();
       })
       .catch(() => {
         // PWA registration is progressive enhancement; the app still works online.
       });
   };
 
-  // An unreachable image must not prevent installation of the offline shell.
-  window.setTimeout(registerServiceWorker, 0);
+  // Defer SW registration until initial page load finishes so precaching does not compete
+  // with critical CSS/JS/fonts/schedule requests on slow or mobile connections.
+  if (document.readyState === "complete") {
+    window.setTimeout(registerServiceWorker, 0);
+  } else {
+    window.addEventListener("load", () => window.setTimeout(registerServiceWorker, 0), { once: true });
+  }
 }
 
 if ("serviceWorker" in navigator && import.meta.env.DEV) {

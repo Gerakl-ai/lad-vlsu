@@ -3297,40 +3297,6 @@ body:has(.note-composer) .phone-frame > .motion-scene *::after {
   .smart-calendar:not(:has(.personal-event-form)) .calendar-event-list { max-height: none; min-height: 0; flex: 1; }
   .smart-calendar:not(:has(.personal-event-form)) > .calendar-actions { grid-column: 1 / -1; grid-row: 5; }
 }
-.personal-day-events { display: grid; gap: 8px; }
-.personal-day-events button { display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border: 1px solid var(--theme-panel-border); border-radius: 8px; background: var(--theme-control); color: var(--text); }
-.personal-day-events span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.personal-day-events small { color: var(--muted); }
-.theme-design-switch {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  margin: 2px 0 8px;
-  padding: 14px;
-  border: 1px solid var(--theme-panel-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--theme-control) 32%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.theme-design-copy { display: grid; gap: 5px; min-width: 0; }
-.theme-design-copy strong { font-size: 16px; font-weight: 700; }
-.theme-design-copy small { color: var(--muted); font-size: 12px; line-height: 1.38; }
-.theme-design-switch .setting-switch { flex: 0 0 auto; margin-top: 4px; }
-.theme-quick-controls { display: grid; gap: 18px; padding: 12px 0 20px; }
-.theme-quick-controls .custom-mode { display: grid; grid-template-columns: 1fr 1fr; height: auto; padding: 4px; }
-.theme-quick-controls button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; height: auto; font-size: 14px; }
-.theme-quick-controls label { display: flex; justify-content: space-between; align-items: center; }
-.theme-quick-controls input[type="color"] { width: 64px; height: 44px; padding: 4px; border: 1px solid var(--theme-panel-border); border-radius: 8px; background: var(--theme-control); }
-.theme-accent-picker { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.theme-accent-picker > button { width: 36px; min-height: 36px; height: 36px; flex: 0 0 36px; padding: 0; border: 2px solid var(--theme-panel-solid); border-radius: 50%; color: #fff; background: var(--swatch-color); box-shadow: 0 0 0 1px var(--theme-panel-border); }
-.theme-accent-picker > button.active { box-shadow: 0 0 0 2px var(--text), 0 0 17px var(--swatch-color); }
-.theme-accent-picker > button:focus-visible, .theme-accent-custom:focus-within { outline: 2px solid var(--cyan); outline-offset: 3px; }
-.theme-accent-custom { position: relative; display: grid !important; place-items: center; width: 38px; height: 38px; overflow: hidden; border: 1px solid var(--theme-panel-border); border-radius: 50%; color: var(--text); background: var(--theme-control); cursor: pointer; }
-.theme-accent-custom input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.theme-advanced-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px; border: 1px solid var(--theme-panel-border); border-radius: 8px; background: var(--theme-control); color: var(--text); font: inherit; font-size: 14px; }
-.theme-presets summary { min-height: 44px; padding: 14px 2px; color: var(--muted); font-size: 14px; cursor: pointer; }
-.theme-presets summary { min-height: 44px; cursor: pointer; padding: 12px 0; }
 
 .recoverable-drafts { display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid var(--theme-panel-border); border-radius: 8px; background: var(--theme-control); }
 .recoverable-drafts h3 { margin: 0 0 2px; color: var(--muted); font-size: 13px; font-weight: 800; }

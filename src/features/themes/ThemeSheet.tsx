@@ -2,11 +2,13 @@ import { Check, Moon, Sun, Palette, RotateCcw, SlidersHorizontal, Sparkles, X } 
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   applySurfaceDesign,
+  loadGlassSurfaceStyles,
   readSurfaceDesign,
   saveSurfaceDesign,
   type SurfaceDesign
 } from "../../surface/glassSurface";
 import { DEFAULT_CUSTOM_THEME, THEMES, type CustomTheme, type ThemeId } from "./theme";
+import "./ThemeSheet.css";
 
 interface ThemeSheetProps {
   currentTheme: ThemeId;
@@ -67,6 +69,10 @@ export function ThemeSheet({ currentTheme, customTheme, open, onClose, onCustomC
     const next: SurfaceDesign = surfaceDesign === "glass-ios" ? "classic" : "glass-ios";
     setSurfaceDesign(next);
     saveSurfaceDesign(next);
+    if (next === "glass-ios") {
+      void loadGlassSurfaceStyles().catch(() => undefined).finally(() => applySurfaceDesign(next));
+      return;
+    }
     applySurfaceDesign(next);
   }
 

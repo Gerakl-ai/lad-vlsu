@@ -22,8 +22,17 @@ export default defineConfig({
     transformIndexHtml(html) {
       const boot = html.match(/    <script>\s*window\.__ladBootComplete = false;[\s\S]*?<\/script>/)?.[0];
       const prepared = boot ? html.replace(boot, "").replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n${boot}`) : html;
-      return prepared.replace('"__HTML_RELEASE__"', JSON.stringify(release))
+      const withRelease = prepared.replace('"__HTML_RELEASE__"', JSON.stringify(release))
         .replace(/<meta name="lad-release" content="[^"]*"/, `<meta name="lad-release" content="${release}"`);
+      return withRelease.replace(/<style>([\s\S]*?)<\/style>/, (_match, css: string) => {
+        const minified = css
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/\s+/g, " ")
+          .replace(/\s*([{}:;,])\s*/g, "$1")
+          .replace(/;}/g, "}")
+          .trim();
+        return `<style>${minified}</style>`;
+      });
     }
   }, {
     name: "atomic-offline-shell",

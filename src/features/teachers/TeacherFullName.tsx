@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { peekTeacherFullName, resolveTeacherFullName } from "../../lib/teacherApi";
-import "./teachers.css";
 
 interface Props {
   label?: string;

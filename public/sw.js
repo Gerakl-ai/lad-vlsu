@@ -23,7 +23,18 @@ function path(value) {
 const APP_SHELL = [BASE];
 
 const ASSETS_PREFIX = path("assets/");
+const FONTS_PREFIX = path("fonts/");
+const IMAGES_PREFIX = path("images/");
+const ICONS_PREFIX = path("icons/");
 const ICON_192 = path("icons/icon-192.png");
+const INSTALL_CONCURRENCY = 3;
+
+function isImmutableReleaseAsset(pathname) {
+  return pathname.startsWith(ASSETS_PREFIX)
+    || pathname.startsWith(FONTS_PREFIX)
+    || pathname.startsWith(IMAGES_PREFIX)
+    || pathname.startsWith(ICONS_PREFIX);
+}
 
 function navigationSafeResponse(response) {
   return new Response(response.body, {
@@ -154,26 +165,36 @@ self.addEventListener("install", (event) => {
       const buildAssets = BUILD_ASSETS ? BUILD_ASSETS.map(path) : await discoverBuildAssets();
       if (!buildAssets.some((asset) => asset.endsWith(".js"))) throw new Error("Missing offline JavaScript");
       const resources = [...new Set([...APP_SHELL, ...buildAssets])];
-      await Promise.all(resources.map(async (resource) => {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 15000);
-        let response;
-        try {
-          response = await fetch(resource, { cache: "no-store", signal: controller.signal });
-        } finally {
-          clearTimeout(timeout);
-        }
-        if (!response.ok || (resource.startsWith(ASSETS_PREFIX) && !validBuildAsset(response, resource))) {
-          throw new Error(`Cannot install ${resource}`);
-        }
-        if (resource === BASE && !BUILD_RELEASE.startsWith("__")) {
-          const html = await response.clone().text();
-          if (!html.includes(`name="lad-release" content="${RELEASE}"`)) {
-            throw new Error("Shell and worker releases differ");
+      let cursor = 0;
+      const installOne = async () => {
+        while (cursor < resources.length) {
+          const resource = resources[cursor++];
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 20000);
+          let response;
+          try {
+            // Content-hashed assets are immutable per build: reuse the browser HTTP cache
+            // instead of downloading main JS/CSS twice on a cold visit.
+            const cacheMode = resource.startsWith(ASSETS_PREFIX) ? "default" : "no-store";
+            response = await fetch(resource, { cache: cacheMode, signal: controller.signal });
+          } finally {
+            clearTimeout(timeout);
           }
+          if (!response.ok || (resource.startsWith(ASSETS_PREFIX) && !validBuildAsset(response, resource))) {
+            throw new Error(`Cannot install ${resource}`);
+          }
+          if (resource === BASE && !BUILD_RELEASE.startsWith("__")) {
+            const html = await response.clone().text();
+            if (!html.includes(`name="lad-release" content="${RELEASE}"`)) {
+              throw new Error("Shell and worker releases differ");
+            }
+          }
+          await cache.put(resource, response);
         }
-        await cache.put(resource, response);
-      }));
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(INSTALL_CONCURRENCY, resources.length) }, installOne)
+      );
       if (!self.registration?.active) await self.skipWaiting();
     })
   );
@@ -208,11 +229,21 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith(path("data/")) && url.pathname.endsWith(".json")) {
     event.respondWith(caches.open(DATA_CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(url.pathname);
+      const cachedEtag = cached?.headers.get("ETag") || null;
       // Clone before returning the cached body to the page, which may consume it immediately.
       const cachedText = cached?.clone().text().catch(() => null);
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const fresh = fetch(request, { cache: "no-store", signal: controller.signal }).then(async (response) => {
+      const timeout = setTimeout(() => controller.abort(), cached ? 12000 : 20000);
+      // On first fill (!cached), reuse browser HTTP cache so background warmup does not
+      // duplicate files the page just fetched before SW activation. On revalidation,
+      // "no-cache" allows conditional If-None-Match / 304 Not Modified (0 body bytes).
+      const cacheMode = cached ? "no-cache" : "default";
+      const fresh = fetch(request, { cache: cacheMode, signal: controller.signal }).then(async (response) => {
+        const freshEtag = response?.headers?.get?.("ETag") || null;
+        if (cached && cachedEtag && freshEtag && cachedEtag === freshEtag
+          && validBuildAsset(response, url.pathname)) {
+          return cached;
+        }
         if (!await validStaticData(response, url.pathname)) {
           return cached || new Response("", { status: 502, statusText: "Invalid schedule data" });
         }
@@ -264,24 +295,24 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(request) || await cache.match(url.pathname);
-      const fresh = fetch(request, { cache: "no-store" })
+      // CACHE_NAME is strictly scoped to RELEASE and deleted on update: serving cached
+      // shell assets Cache-First eliminates redundant background network traffic on every launch.
+      if (cached) {
+        return cached;
+      }
+
+      const cacheMode = isImmutableReleaseAsset(url.pathname) ? "default" : "no-cache";
+      return fetch(request, { cache: cacheMode })
         .then((response) => {
           if (validBuildAsset(response, url.pathname)) {
             const clone = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, clone)));
+            event.waitUntil(caches.open(CACHE_NAME).then((targetCache) => targetCache.put(url.pathname, clone)));
           } else if (url.pathname.startsWith(ASSETS_PREFIX)) {
             throw new Error("Invalid build asset response");
           }
           return response;
         })
-        .catch(() => cached || new Response("", { status: 504, statusText: "Offline" }));
-
-      if (cached) {
-        event.waitUntil(fresh.catch(() => undefined));
-        return cached;
-      }
-
-      return fresh;
+        .catch(() => new Response("", { status: 504, statusText: "Offline" }));
     })
   );
 });

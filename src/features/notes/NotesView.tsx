@@ -24,7 +24,9 @@ import {
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LessonSlot, WeekMode } from "../../types";
+import { HeroPicture, heroVariantFromSrc } from "../../components/HeroPicture";
 import { FolderSheet } from "./FolderSheet";
+import "./notes.css";
 import { deadlineForCalendarDate } from "./noteDeadline";
 import { NoteCard, notePreviewHtml } from "./NoteCard";
 import { loadDraftsWithStatus, readDraftsSnapshot, type NotesLoadStatus } from "./noteStorage";
@@ -652,8 +654,17 @@ export function NotesView({
         </section>
       ) : (
         <section className={`notes-empty${!query && ready && notes.length === 0 ? " desktop-first-run" : ""}`}>
-          <img className="notes-empty-backdrop" src={visualSrc} alt="" aria-hidden="true" />
-          <img className="notes-empty-visual" src={visualSrc} alt="Блокнот с расписанием и зарисовкой главного корпуса ВлГУ" />
+          <HeroPicture
+            variant={heroVariantFromSrc(visualSrc)}
+            className="notes-empty-backdrop"
+            alt=""
+            ariaHidden
+          />
+          <HeroPicture
+            variant={heroVariantFromSrc(visualSrc)}
+            className="notes-empty-visual"
+            alt="Блокнот с расписанием и зарисовкой главного корпуса ВлГУ"
+          />
           <div className="notes-empty-copy">
             {!query && ready && notes.length === 0 && <span className="notes-empty-kicker">ЛИЧНОЕ ПРОСТРАНСТВО</span>}
             <Sparkles size={23} />

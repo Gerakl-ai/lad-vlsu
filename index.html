@@ -18,7 +18,7 @@
          иначе углы срезаются дважды и по краю видны артефакты. -->
     <link rel="apple-touch-icon" href="/icons/icon-maskable-512.png" />
     <link rel="preload" href="/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/onest-latin.woff2" as="font" type="font/woff2" fetchpriority="low" crossorigin />
     <script>
       (() => {
         const iosStandalone = window.navigator.standalone === true;
@@ -279,7 +279,6 @@
         box-shadow:
           0 24px 60px rgba(0, 0, 0, 0.28),
           inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        backdrop-filter: blur(28px) saturate(1.35);
       }
 
       :root[data-surface-ui="glass-ios"] .launch-card {
@@ -287,6 +286,7 @@
         background:
           linear-gradient(165deg, rgba(255, 255, 255, 0.16), transparent 46%),
           color-mix(in srgb, var(--launch-panel) 70%, transparent);
+        backdrop-filter: blur(28px) saturate(1.35);
       }
 
       :root[data-surface-ui="glass-ios"] .launch-line::before {
@@ -600,9 +600,13 @@
         }, 5000);
         // This check must not depend on React or the window load event: either
         // can be blocked by a missing script, stylesheet or unreachable image.
+        // Defer so normal fast launches do not duplicate main.tsx's SW update request.
         if ("serviceWorker" in navigator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
-          navigator.serviceWorker.getRegistration(appBase.href)
-            .then((registration) => registration?.update()).catch(() => {});
+          window.setTimeout(() => {
+            if (window.__ladBootComplete || recovering) return;
+            navigator.serviceWorker.getRegistration(appBase.href)
+              .then((registration) => registration?.update()).catch(() => {});
+          }, 2500);
           navigator.serviceWorker.addEventListener("controllerchange", () => {
             if (!window.__ladBootComplete && !recovering) window.location.reload();
           });

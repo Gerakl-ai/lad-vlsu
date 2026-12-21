@@ -89,3 +89,52 @@ it('waits for the app to authorize activation when an older worker is active', a
   await pending;
   expect(skipped).toBe(true);
 });
+
+it('reuses HTTP cache for content-hashed assets during install and serves cached release assets Cache-First', async () => {
+  const listeners = {};
+  const cacheModes = new Map();
+  const networkRequests = [];
+  const store = new Map();
+  let installation;
+  runInNewContext(source, {
+    URL, Response, Headers, AbortController, setTimeout, clearTimeout,
+    self: {
+      location: new URL('https://example.org/app/sw.js'),
+      addEventListener: (name, fn) => { listeners[name] = fn; },
+      skipWaiting: async () => {}
+    },
+    caches: {
+      open: async () => ({
+        put: async (key, value) => { store.set(typeof key === 'string' ? key : key.url, value.clone()); },
+        match: async (key) => {
+          const href = typeof key === 'string' ? key : new URL(key.url).pathname;
+          return store.get(href)?.clone();
+        }
+      })
+    },
+    fetch: async (resource, init) => {
+      const key = typeof resource === 'string' ? resource : resource.url;
+      cacheModes.set(key, init?.cache);
+      networkRequests.push(key);
+      const type = key.endsWith('.js') ? 'text/javascript' : key.endsWith('.css') ? 'text/css' : 'text/html';
+      return new Response('<meta name="lad-release" content="new-build">', { headers: { 'Content-Type': type } });
+    }
+  });
+  listeners.install({ waitUntil: (promise) => { installation = promise; } });
+  await installation;
+  expect(cacheModes.get('/app/')).toBe('no-store');
+  expect(cacheModes.get('/app/assets/main.js')).toBe('default');
+  expect(cacheModes.get('/app/assets/main.css')).toBe('default');
+
+  const countBeforeFetch = networkRequests.length;
+  let served;
+  const background = [];
+  listeners.fetch({
+    request: { method: 'GET', mode: 'cors', url: 'https://example.org/app/assets/main.js' },
+    respondWith: (promise) => { served = promise; },
+    waitUntil: (promise) => background.push(promise)
+  });
+  expect((await served).ok).toBe(true);
+  await Promise.all(background);
+  expect(networkRequests.length).toBe(countBeforeFetch);
+});

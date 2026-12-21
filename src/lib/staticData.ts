@@ -459,20 +459,29 @@ export function resetUniversityBundleCache() {
 
 export async function primeUniversityScheduleCache(): Promise<void> {
   if (typeof navigator === "undefined" || navigator.serviceWorker?.controller?.state !== "activated") return;
-  const prime = async (resource: string) => {
+  const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+  const prime = async (resource: string, timeoutMs: number) => {
     const url = staticDataUrl(resource);
     if (typeof caches !== "undefined" && await caches.match(url)) return true;
     // A memoized read may have completed before the worker controlled this page.
-    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const init: RequestInit & { priority?: "low" | "high" | "auto" } = {
+      priority: "low",
+      signal: AbortSignal.timeout(timeoutMs)
+    };
+    const response = await fetch(url, init);
     if (!response.ok) return false;
     await response.arrayBuffer();
     return true;
   };
-  const metadata = Promise.allSettled(["catalog.json", "coverage.json", "quality.json"].map(prime));
+  const metadata = Promise.allSettled(["catalog.json", "coverage.json", "quality.json"].map((item) => prime(item, 10000)));
+  if (saveData) {
+    await metadata;
+    return;
+  }
   try {
     for (const resource of ["university-schedule.json", "ocr-schedule/bundle.json"]) {
       try {
-        if (await prime(resource)) return;
+        if (await prime(resource, 20000)) return;
       } catch {
         // Keep the in-memory package while trying the published fallback.
       }
