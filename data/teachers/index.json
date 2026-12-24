@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-24T10:55:38.374Z",
-  "teacherCount": 935,
-  "labelCount": 2015,
+  "capturedAt": "2026-12-24T19:14:48.351Z",
+  "teacherCount": 936,
+  "labelCount": 2017,
   "unresolvedCount": 752,
   "teachers": [
     {
@@ -2800,6 +2800,7 @@
       "nrec": "19f9fdad3c7cf4fb7215b22af2c075dd",
       "fio": "Кондратьев Денис Александрович",
       "labels": [
+        "Кондратьев Д.А.",
         "Кондратьев Д.А.."
       ]
     },
@@ -4380,6 +4381,13 @@
       "labels": [
         "Новикова Л.В.",
         "Новикова Л.В.."
+      ]
+    },
+    {
+      "nrec": "a3804fa6e6fed03006d758bda12f3ca5",
+      "fio": "Новикова Юлия Александровна",
+      "labels": [
+        "Новикова Ю.А."
       ]
     },
     {
