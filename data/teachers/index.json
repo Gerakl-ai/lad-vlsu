@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-29T07:44:49.691Z",
-  "teacherCount": 941,
-  "labelCount": 2022,
+  "capturedAt": "2026-12-29T17:48:08.900Z",
+  "teacherCount": 942,
+  "labelCount": 2023,
   "unresolvedCount": 752,
   "teachers": [
     {
@@ -2583,6 +2583,13 @@
       "fio": "Кашицына Татьяна Николаевна",
       "labels": [
         "Кашицына Т.Н."
+      ]
+    },
+    {
+      "nrec": "b0b2c68a8f3825812888ec718d91baf0",
+      "fio": "Квак Яна Денисовна",
+      "labels": [
+        "Квак Я.Д."
       ]
     },
     {
